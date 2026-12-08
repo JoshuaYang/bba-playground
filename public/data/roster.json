@@ -1,0 +1,86 @@
+[
+  {
+    "id": "1",
+    "name": "凌风",
+    "nickname": "烈焰射手",
+    "number": "7",
+    "sheet": "assets/heads/1.webp",
+    "jerseyColor": "#e63946",
+    "jerseySecondary": "#1d1e2c",
+    "shortsColor": "#1d1e2c",
+    "skinTone": "#f1c29b",
+    "shoeColor": "#ffbe0b",
+    "special": "fireball",
+    "specialName": "烈焰流星",
+    "specialDesc": "持球必杀：投出火焰追踪弧线球，无视普通干扰命中率极高",
+    "stats": {
+      "speed": 8,
+      "jump": 7,
+      "shoot": 10,
+      "defense": 7
+    }
+  },
+  {
+    "id": "2",
+    "name": "阿杰",
+    "nickname": "雷霆扣将",
+    "number": "23",
+    "sheet": "assets/heads/2.webp",
+    "jerseyColor": "#1d63ed",
+    "jerseySecondary": "#ffd166",
+    "shortsColor": "#102a5c",
+    "skinTone": "#efc09a",
+    "shoeColor": "#ef476f",
+    "special": "thunder_dunk",
+    "specialName": "闪电暴扣",
+    "specialDesc": "持球必杀：高速突进起飞，雷霆灌篮震翻篮筐",
+    "stats": {
+      "speed": 9,
+      "jump": 10,
+      "shoot": 7,
+      "defense": 8
+    }
+  },
+  {
+    "id": "3",
+    "name": "小雨",
+    "nickname": "冰霜控卫",
+    "number": "11",
+    "sheet": "assets/heads/3.webp",
+    "jerseyColor": "#7b2cbf",
+    "jerseySecondary": "#4cc9f0",
+    "shortsColor": "#240046",
+    "skinTone": "#f5cbb0",
+    "shoeColor": "#4cc9f0",
+    "special": "frost_wave",
+    "specialName": "冰霜冲击",
+    "specialDesc": "攻防皆宜：释放寒冰冲击波，震飞对手并强行断球减速",
+    "stats": {
+      "speed": 10,
+      "jump": 8,
+      "shoot": 8,
+      "defense": 9
+    }
+  },
+  {
+    "id": "4",
+    "name": "浩宇",
+    "nickname": "禁区巨塔",
+    "number": "0",
+    "sheet": "assets/heads/4.webp",
+    "jerseyColor": "#06a77d",
+    "jerseySecondary": "#f4f1de",
+    "shortsColor": "#0b3d2e",
+    "skinTone": "#edb990",
+    "shoeColor": "#ff9f1c",
+    "special": "mega_leap",
+    "specialName": "引力狂飙",
+    "specialDesc": "持续 5 秒超高弹跳 + 移速狂飙 + 超强盖帽与抢断气场",
+    "stats": {
+      "speed": 7,
+      "jump": 10,
+      "shoot": 7,
+      "defense": 10
+    }
+  }
+]
