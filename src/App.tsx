@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { HomeHub } from './pages/HomeHub.tsx';
 import { getGameById } from './games/registry.ts';
+import { PasswordGate } from './shared/components/PasswordGate.tsx';
 
 function parseHashRoute(): string | null {
   const hash = window.location.hash || '#/';
@@ -8,7 +9,7 @@ function parseHashRoute(): string | null {
   return match ? match[1] : null;
 }
 
-export default function App() {
+function AppContent() {
   const [activeGameId, setActiveGameId] = useState<string | null>(() => parseHashRoute());
 
   useEffect(() => {
@@ -47,4 +48,12 @@ export default function App() {
   }
 
   return <HomeHub onSelectGame={openGame} />;
+}
+
+export default function App() {
+  return (
+    <PasswordGate>
+      <AppContent />
+    </PasswordGate>
+  );
 }
