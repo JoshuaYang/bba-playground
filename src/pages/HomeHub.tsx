@@ -97,7 +97,7 @@ export function HomeHub({ onSelectGame }: HomeHubProps) {
       </header>
 
       {/* Main Game Grid */}
-      <main className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-5 py-1">
+      <main className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-[minmax(230px,1fr)] gap-5 py-1 overflow-y-auto pr-1">
         {GAME_REGISTRY.map((game) => {
           const isReady = game.status === 'ready';
           return (

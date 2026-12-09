@@ -71,6 +71,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./snake/SnakeGame.tsx')),
   },
+  {
+    id: 'whack',
+    title: '教室打地鼠',
+    subtitle: 'CRAZY WHACK',
+    description: '抡起大红木锤狂砸摸鱼同学！小心三好学生与炸弹，连砸史莱姆王教导主任触发双倍狂热派对！',
+    emoji: '🔨',
+    players: '单人手速挑战',
+    tags: ['大红木锤', '教导主任 Boss', '街机 / 无尽'],
+    gradient: 'from-rose-500 via-pink-600 to-amber-700',
+    accent: '#fb7185',
+    status: 'ready',
+    component: lazy(() => import('./whack/WhackGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
