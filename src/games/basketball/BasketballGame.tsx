@@ -180,7 +180,7 @@ export default function BasketballGame({ onExit }: GameComponentProps) {
           >
             CRAZY BALL
           </span>
-          <span className="text-base font-bold text-slate-300">校园热血大头篮球</span>
+          <span className="text-base font-bold text-slate-300">校园热血篮球</span>
         </div>
 
         <div className="flex items-center gap-2.5">

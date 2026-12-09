@@ -21,7 +21,7 @@ export interface GameMeta {
 export const GAME_REGISTRY: GameMeta[] = [
   {
     id: 'basketball',
-    title: '热血大头篮球',
+    title: '热血校园篮球',
     subtitle: 'CRAZY BALL',
     description: '21种武器道具大混战、暴扣拆篮筐、踩头杀、日式漫画必杀特写与最后15秒双倍疯狂时刻！',
     emoji: '🏀',
@@ -34,7 +34,7 @@ export const GAME_REGISTRY: GameMeta[] = [
   },
   {
     id: 'survivor',
-    title: '校园大头幸存者',
+    title: '校园幸存者',
     subtitle: 'CRAZY SURVIVOR',
     description: '吸血鬼幸存者风格割草肉鸽！10把炫彩武器 + 8种被动，迎战100分试卷潮与史莱姆王Boss！',
     emoji: '⚔️',
@@ -47,7 +47,7 @@ export const GAME_REGISTRY: GameMeta[] = [
   },
   {
     id: 'bomber',
-    title: '校园大头炸弹人',
+    title: '校园炸弹人',
     subtitle: 'CRAZY BOMBER',
     description: '经典泡泡堂/炸弹人4人大混战！连环爆、踢弹神脚、雷电穿墙与最后35秒陨石缩圈！',
     emoji: '💣',
@@ -60,7 +60,7 @@ export const GAME_REGISTRY: GameMeta[] = [
   },
   {
     id: 'dodgeball',
-    title: '校园大头躲避球',
+    title: '校园躲避球',
     subtitle: 'CRAZY DODGEBALL',
     description: '经典 FC 热血高校躲避球，极限接球反杀、魔球变轨，把对手轰出场外！',
     emoji: '🏐',

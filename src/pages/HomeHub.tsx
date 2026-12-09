@@ -70,7 +70,7 @@ export function HomeHub({ onSelectGame }: HomeHubProps) {
               <span className="text-lg font-extrabold text-slate-200">校园热血街机厅</span>
             </div>
             <p className="text-sm text-slate-400 font-semibold">
-              一套班级大头角色，畅玩全部校园同屏小游戏
+              一套班级角色，畅玩全部校园同屏小游戏
             </p>
           </div>
         </div>

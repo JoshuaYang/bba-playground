@@ -178,7 +178,7 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
           >
             CRAZY SURVIVOR
           </span>
-          <span className="text-base font-bold text-slate-300">校园大头幸存者</span>
+          <span className="text-base font-bold text-slate-300">校园幸存者</span>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -364,7 +364,7 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
               <div className="flex-1 min-h-0 grid grid-cols-2 gap-6">
                 {/* Left: Pick Student */}
                 <div className="bg-slate-950/55 border border-white/10 rounded-2xl p-4 flex flex-col gap-3 min-h-0">
-                  <h3 className="text-xl font-black text-emerald-400">1. 选择你的大头角色</h3>
+                  <h3 className="text-xl font-black text-emerald-400">1. 选择你的角色</h3>
                   <div className="grid grid-cols-2 gap-3 overflow-y-auto content-start pr-1">
                     {assets.roster.map((c) => {
                       const active = c.id === selectedCharId;

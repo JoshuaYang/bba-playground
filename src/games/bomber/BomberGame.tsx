@@ -236,7 +236,7 @@ export default function BomberGame({ onExit }: GameComponentProps) {
         ) : (
           <div className="flex items-center gap-2 font-black text-lg tracking-wider text-amber-300">
             <span>💣</span>
-            <span>CRAZY BOMBER · 校园大头炸弹人</span>
+            <span>CRAZY BOMBER · 校园炸弹人</span>
           </div>
         )}
 
@@ -264,7 +264,7 @@ export default function BomberGame({ onExit }: GameComponentProps) {
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
                   <div className="text-xs font-black tracking-widest text-amber-400">CRAZY BOMBER</div>
-                  <h2 className="text-3xl font-black text-white">校园大头炸弹人</h2>
+                  <h2 className="text-3xl font-black text-white">校园炸弹人</h2>
                 </div>
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-300 bg-slate-800/80 border border-white/10 rounded-xl px-3.5 py-2">
                   <span>1P: <kbd className="text-amber-300">WASD</kbd> + <kbd className="text-amber-300">Space / J</kbd></span>
