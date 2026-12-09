@@ -84,6 +84,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./whack/WhackGame.tsx')),
   },
+  {
+    id: 'defense',
+    title: '校园塔防',
+    subtitle: 'CRAZY DEFENSE',
+    description: '部署烈焰、寒冰、雷电、重炮 4 位同学防御塔，升级进化守卫教室，迎战史莱姆王 Boss 与无尽波次！',
+    emoji: '🏰',
+    players: '单人策略塔防',
+    tags: ['4 种同学炮塔', '升级 + 核弹大招', '标准 / 无尽'],
+    gradient: 'from-teal-500 via-emerald-600 to-cyan-900',
+    accent: '#14b8a6',
+    status: 'ready',
+    component: lazy(() => import('./defense/DefenseGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
