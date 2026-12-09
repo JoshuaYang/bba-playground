@@ -170,26 +170,8 @@ export function HomeHub({ onSelectGame }: HomeHubProps) {
                   </div>
                 </div>
 
-                {/* Right Action / Mini Roster Avatars */}
+                {/* Right Action */}
                 <div className="flex flex-col items-end gap-3 shrink-0">
-                  {isReady && roster.length > 0 && (
-                    <div className="flex -space-x-3">
-                      {roster.slice(0, 4).map((c) => (
-                        <div
-                          key={c.id}
-                          className="w-12 h-12 rounded-full bg-slate-900/90 border-2 border-yellow-300 overflow-hidden shadow-md"
-                        >
-                          <HeadPortrait
-                            image={heads.get(c.id)}
-                            exprIndex={1}
-                            size={96}
-                            className="w-full h-full"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
                   {isReady ? (
                     <div className="flex items-center gap-2 bg-white text-slate-950 group-hover:bg-yellow-300 rounded-2xl px-6 py-3 text-lg font-black shadow-xl transition">
                       <Play className="w-5 h-5 fill-current" />
