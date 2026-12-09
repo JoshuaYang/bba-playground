@@ -88,7 +88,7 @@ interface Fighter {
 
   // AI state
   aiThinkTimer: number;
-  aiGoal: { c: number; r: number } | null;
+  aiPath: Array<{ c: number; r: number }>;
   aiBombCd: number;
 }
 
@@ -443,9 +443,9 @@ export class BomberEngine {
         expr: EXPR.SMILE,
         exprTimer: 0,
 
-        aiThinkTimer: 0.12 * idx,
-        aiGoal: null,
-        aiBombCd: 0.6 + idx * 0.2,
+        aiThinkTimer: 0.08 * idx,
+        aiPath: [],
+        aiBombCd: 0.35 + idx * 0.15,
       };
     });
   }
@@ -486,7 +486,7 @@ export class BomberEngine {
     }
 
     // Update fighters (humans + AI)
-    const dangerMap = this.computeDangerMap();
+    const dangerTime = this.computeDangerMap();
     for (const f of this.fighters) {
       if (!f.alive) {
         f.deathTimer += dt;
@@ -500,7 +500,7 @@ export class BomberEngine {
 
       const fc = Math.floor(f.x / TILE_PX);
       const fr = Math.floor(f.y / TILE_PX);
-      if (f.exprTimer <= 0 && dangerMap[fr]?.[fc]) {
+      if (f.exprTimer <= 0 && (dangerTime[fr]?.[fc] ?? Infinity) < Infinity) {
         f.expr = EXPR.TENSE;
       } else if (f.exprTimer <= 0 && f.expr === EXPR.TENSE) {
         f.expr = EXPR.SMILE;
@@ -513,7 +513,7 @@ export class BomberEngine {
         mx = v.mx;
         my = v.my;
       } else {
-        const v = this.updateAI(f, dt, dangerMap);
+        const v = this.updateAI(f, dt, dangerTime);
         mx = v.mx;
         my = v.my;
       }
@@ -609,7 +609,7 @@ export class BomberEngine {
         const targetY = (centerRow + 0.5) * TILE_PX;
         const diff = targetY - f.y;
         const targetCol = Math.floor((nextX + Math.sign(dx) * half) / TILE_PX);
-        if (Math.abs(diff) <= TILE_PX * 0.44 && this.isTileWalkable(f, targetCol, centerRow)) {
+        if (Math.abs(diff) <= TILE_PX * 0.52 && this.isTileWalkable(f, targetCol, centerRow)) {
           f.y += Math.sign(diff) * Math.min(Math.abs(diff), step * 0.95);
         }
       }
@@ -625,7 +625,7 @@ export class BomberEngine {
         const targetX = (centerCol + 0.5) * TILE_PX;
         const diff = targetX - f.x;
         const targetRow = Math.floor((nextY + Math.sign(dy) * half) / TILE_PX);
-        if (Math.abs(diff) <= TILE_PX * 0.44 && this.isTileWalkable(f, centerCol, targetRow)) {
+        if (Math.abs(diff) <= TILE_PX * 0.52 && this.isTileWalkable(f, centerCol, targetRow)) {
           f.x += Math.sign(diff) * Math.min(Math.abs(diff), step * 0.95);
         }
       }
@@ -1021,89 +1021,150 @@ export class BomberEngine {
 
   // ==================== AI ====================
 
-  private computeDangerMap(extraBomb?: { c: number; r: number; range: number; pierce: boolean }): boolean[][] {
-    const danger: boolean[][] = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(false));
+  /** Returns seconds until danger hits each cell (Infinity = safe, 0 = active blast now). */
+  private computeDangerMap(
+    extraBomb?: { c: number; r: number; range: number; pierce: boolean; fuse: number }
+  ): number[][] {
+    const danger: number[][] = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(Infinity));
 
     for (const bl of this.blasts) {
-      danger[bl.r][bl.c] = true;
+      danger[bl.r][bl.c] = 0;
     }
     for (const w of this.warnings) {
-      danger[w.r][w.c] = true;
+      danger[w.r][w.c] = Math.min(danger[w.r][w.c], w.timer);
     }
 
-    const markBomb = (bc: number, br: number, range: number, pierce: boolean) => {
-      danger[br][bc] = true;
+    // Collect all bombs (including hypothetical extra bomb) and propagate chain-reaction fuse times
+    const allBombs: Array<{ c: number; r: number; range: number; pierce: boolean; fuse: number }> =
+      this.bombs.map((b) => ({ c: b.c, r: b.r, range: b.range, pierce: b.pierce, fuse: Math.max(0.05, b.fuse) }));
+    if (extraBomb) allBombs.push({ ...extraBomb });
+
+    const markBomb = (b: { c: number; r: number; range: number; pierce: boolean; fuse: number }) => {
+      danger[b.r][b.c] = Math.min(danger[b.r][b.c], b.fuse);
       for (const { dc, dr } of DIRS) {
-        for (let d = 1; d <= range; d++) {
-          const nc = bc + dc * d;
-          const nr = br + dr * d;
+        for (let d = 1; d <= b.range; d++) {
+          const nc = b.c + dc * d;
+          const nr = b.r + dr * d;
           if (nc < 0 || nc >= GRID_COLS || nr < 0 || nr >= GRID_ROWS) break;
           if (this.grid[nr][nc] === 1) break;
-          danger[nr][nc] = true;
-          if (this.grid[nr][nc] === 2 && !pierce) break;
+          danger[nr][nc] = Math.min(danger[nr][nc], b.fuse);
+          if (this.grid[nr][nc] === 2 && !b.pierce) break;
         }
       }
     };
 
-    for (const b of this.bombs) {
-      markBomb(b.c, b.r, b.range, b.pierce);
+    // Two passes propagate chain reactions accurately
+    for (let pass = 0; pass < 2; pass++) {
+      for (const b of allBombs) markBomb(b);
+      for (const b of allBombs) {
+        const hitTime = danger[b.r][b.c];
+        if (hitTime + 0.06 < b.fuse) {
+          b.fuse = hitTime + 0.06;
+        }
+      }
     }
-    if (extraBomb) {
-      markBomb(extraBomb.c, extraBomb.r, extraBomb.range, extraBomb.pierce);
-    }
+    for (const b of allBombs) markBomb(b);
 
     return danger;
   }
 
-  private findSafeEscape(f: Fighter, startC: number, startR: number, danger: boolean[][]): { c: number; r: number } | null {
-    const visited = new Set<string>([`${startC},${startR}`]);
-    const queue: Array<{ c: number; r: number; firstStep: { c: number; r: number } | null; depth: number }> = [
-      { c: startC, r: startR, firstStep: null, depth: 0 },
-    ];
-
-    while (queue.length > 0) {
-      const cur = queue.shift()!;
-      if (!danger[cur.r][cur.c]) {
-        return cur.firstStep || { c: cur.c, r: cur.r };
+  private hasBlastLineOfSight(
+    c: number,
+    r: number,
+    tc: number,
+    tr: number,
+    range: number,
+    pierce: boolean
+  ): boolean {
+    if (c === tc) {
+      const dist = Math.abs(tr - r);
+      if (dist === 0 || dist > range) return false;
+      const step = Math.sign(tr - r);
+      for (let d = 1; d < dist; d++) {
+        const cell = this.grid[r + step * d]?.[c];
+        if (cell === 1 || (cell === 2 && !pierce)) return false;
       }
-      if (cur.depth >= 7) continue;
-
-      for (const { dc, dr } of DIRS) {
-        const nc = cur.c + dc;
-        const nr = cur.r + dr;
-        const key = `${nc},${nr}`;
-        if (visited.has(key)) continue;
-        if (!this.isTileWalkable(f, nc, nr)) continue;
-        visited.add(key);
-        queue.push({
-          c: nc,
-          r: nr,
-          firstStep: cur.firstStep || { c: nc, r: nr },
-          depth: cur.depth + 1,
-        });
-      }
+      return true;
     }
-    return null;
+    if (r === tr) {
+      const dist = Math.abs(tc - c);
+      if (dist === 0 || dist > range) return false;
+      const step = Math.sign(tc - c);
+      for (let d = 1; d < dist; d++) {
+        const cell = this.grid[r]?.[c + step * d];
+        if (cell === 1 || (cell === 2 && !pierce)) return false;
+      }
+      return true;
+    }
+    return false;
   }
 
-  private findNearestTargetStep(
+  private findSafePath(
     f: Fighter,
     startC: number,
     startR: number,
-    danger: boolean[][],
-    isTarget: (c: number, r: number) => boolean
-  ): { c: number; r: number } | null {
+    danger: number[][],
+    blockedBomb?: { c: number; r: number }
+  ): Array<{ c: number; r: number }> | null {
+    const speed = 215 * (1 + f.speedLevel * 0.14);
+    const tileTime = TILE_PX / speed;
     const visited = new Set<string>([`${startC},${startR}`]);
-    const queue: Array<{ c: number; r: number; firstStep: { c: number; r: number } | null; depth: number }> = [
-      { c: startC, r: startR, firstStep: null, depth: 0 },
+    const queue: Array<{ c: number; r: number; path: Array<{ c: number; r: number }> }> = [
+      { c: startC, r: startR, path: [] },
     ];
 
     while (queue.length > 0) {
       const cur = queue.shift()!;
-      if (cur.depth > 0 && isTarget(cur.c, cur.r)) {
-        return cur.firstStep;
+      if (danger[cur.r][cur.c] === Infinity) {
+        return cur.path;
       }
-      if (cur.depth >= 12) continue;
+      if (cur.path.length >= 8) continue;
+
+      for (const { dc, dr } of DIRS) {
+        const nc = cur.c + dc;
+        const nr = cur.r + dr;
+        const key = `${nc},${nr}`;
+        if (visited.has(key)) continue;
+        if (blockedBomb && nc === blockedBomb.c && nr === blockedBomb.r) continue;
+        if (!this.isTileWalkable(f, nc, nr)) continue;
+
+        const arriveTime = (cur.path.length + 1) * tileTime;
+        // Never step into an active blast or a tile exploding before we cross it
+        if (danger[nr][nc] <= arriveTime + 0.18) continue;
+
+        visited.add(key);
+        queue.push({ c: nc, r: nr, path: [...cur.path, { c: nc, r: nr }] });
+      }
+    }
+    return null;
+  }
+
+  private findSafeTargetPath(
+    f: Fighter,
+    startC: number,
+    startR: number,
+    danger: number[][],
+    scoreTarget: (c: number, r: number, dist: number) => number,
+    maxDepth = 16
+  ): Array<{ c: number; r: number }> | null {
+    const visited = new Set<string>([`${startC},${startR}`]);
+    const queue: Array<{ c: number; r: number; path: Array<{ c: number; r: number }> }> = [
+      { c: startC, r: startR, path: [] },
+    ];
+
+    let bestScore = -Infinity;
+    let bestPath: Array<{ c: number; r: number }> | null = null;
+
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      if (cur.path.length > 0) {
+        const s = scoreTarget(cur.c, cur.r, cur.path.length);
+        if (s > bestScore) {
+          bestScore = s;
+          bestPath = cur.path;
+        }
+      }
+      if (cur.path.length >= maxDepth) continue;
 
       for (const { dc, dr } of DIRS) {
         const nc = cur.c + dc;
@@ -1111,96 +1172,168 @@ export class BomberEngine {
         const key = `${nc},${nr}`;
         if (visited.has(key)) continue;
         if (!this.isTileWalkable(f, nc, nr)) continue;
-        if (danger[nr][nc]) continue;
+        if (danger[nr][nc] < Infinity) continue;
         visited.add(key);
-        queue.push({
-          c: nc,
-          r: nr,
-          firstStep: cur.firstStep || { c: nc, r: nr },
-          depth: cur.depth + 1,
-        });
+        queue.push({ c: nc, r: nr, path: [...cur.path, { c: nc, r: nr }] });
       }
     }
-    return null;
+    return bestScore > 0 ? bestPath : null;
   }
 
-  private updateAI(f: Fighter, dt: number, danger: boolean[][]): { mx: number; my: number } {
+  private updateAI(f: Fighter, dt: number, danger: number[][]): { mx: number; my: number } {
     const c = Math.floor(f.x / TILE_PX);
     const r = Math.floor(f.y / TILE_PX);
     if (f.aiBombCd > 0) f.aiBombCd -= dt;
     f.aiThinkTimer -= dt;
 
-    const inDanger = danger[r]?.[c] ?? false;
+    const curDanger = danger[r]?.[c] ?? Infinity;
+    const inDanger = curDanger < Infinity;
 
-    if (f.aiThinkTimer <= 0 || inDanger) {
-      f.aiThinkTimer = inDanger ? 0.08 : 0.18 + Math.random() * 0.1;
-
-      if (inDanger) {
-        f.aiGoal = this.findSafeEscape(f, c, r, danger);
+    // Drop reached waypoints
+    while (f.aiPath.length > 0) {
+      const wp = f.aiPath[0];
+      const wx = (wp.c + 0.5) * TILE_PX;
+      const wy = (wp.r + 0.5) * TILE_PX;
+      if (Math.hypot(f.x - wx, f.y - wy) < 8) {
+        f.aiPath.shift();
       } else {
-        // 1. Check if we should place a bomb (adjacent soft block or enemy in blast range)
-        const nearSoft = DIRS.some(({ dc, dr }) => this.grid[r + dr]?.[c + dc] === 2);
-        const enemyInBlast = this.fighters.some((o) => {
-          if (!o.alive || o.slot === f.slot) return false;
+        break;
+      }
+    }
+
+    // Invalidate path if next waypoint is now blocked or dangerous (when we're currently safe)
+    if (f.aiPath.length > 0) {
+      const next = f.aiPath[0];
+      if (!this.isTileWalkable(f, next.c, next.r) || (!inDanger && danger[next.r][next.c] < Infinity)) {
+        f.aiPath = [];
+      }
+    }
+
+    if (inDanger) {
+      // Check if existing path ends on a safe tile and stays safe along the way
+      const last = f.aiPath[f.aiPath.length - 1];
+      const pathStillGood = last && danger[last.r][last.c] === Infinity;
+      if (!pathStillGood || f.aiThinkTimer <= 0) {
+        f.aiThinkTimer = 0.1;
+        const esc = this.findSafePath(f, c, r, danger);
+        if (esc && esc.length > 0) {
+          f.aiPath = esc;
+        }
+      }
+    } else if (f.aiThinkTimer <= 0 || f.aiPath.length === 0) {
+      f.aiThinkTimer = 0.22 + Math.random() * 0.1;
+
+      const centered = Math.hypot(f.x - (c + 0.5) * TILE_PX, f.y - (r + 0.5) * TILE_PX) < 18;
+      const enemies = this.fighters.filter((o) => o.alive && o.slot !== f.slot);
+
+      // 1. Check if we should drop a bomb right here
+      if (centered && f.activeBombs < f.maxBombs && f.aiBombCd <= 0) {
+        const enemyInSight = enemies.some((o) => {
           const oc = Math.floor(o.x / TILE_PX);
           const or = Math.floor(o.y / TILE_PX);
           return (
-            (oc === c && Math.abs(or - r) <= f.fireRange) ||
-            (or === r && Math.abs(oc - c) <= f.fireRange)
+            this.hasBlastLineOfSight(c, r, oc, or, f.fireRange, f.hasPierce) ||
+            Math.abs(oc - c) + Math.abs(or - r) <= 1
           );
         });
+        const nearSoft = DIRS.some(({ dc, dr }) => this.grid[r + dr]?.[c + dc] === 2);
 
-        if ((nearSoft || enemyInBlast) && f.activeBombs < f.maxBombs && f.aiBombCd <= 0) {
-          const hypothetical = this.computeDangerMap({ c, r, range: f.fireRange, pierce: f.hasPierce });
-          const escape = this.findSafeEscape(f, c, r, hypothetical);
-          if (escape) {
+        if (enemyInSight || nearSoft) {
+          const hypothetical = this.computeDangerMap({
+            c,
+            r,
+            range: f.fireRange,
+            pierce: f.hasPierce,
+            fuse: BOMB_FUSE,
+          });
+          const esc = this.findSafePath(f, c, r, hypothetical, { c, r });
+          if (esc && esc.length > 0) {
             this.tryPlaceBomb(f);
-            f.aiBombCd = 0.85;
-            f.aiGoal = escape;
+            f.aiBombCd = enemyInSight ? 0.55 : 0.9;
+            f.aiPath = esc;
+            return this.steerAlongPath(f, c, r);
           }
         }
+      }
 
-        // 2. Otherwise chase nearest safe pickup -> enemy -> soft block
-        if (!f.aiGoal || (f.aiGoal.c === c && f.aiGoal.r === r) || danger[f.aiGoal.r]?.[f.aiGoal.c]) {
-          const pickupStep = this.findNearestTargetStep(f, c, r, danger, (tc, tr) =>
-            this.pickups.some((pk) => pk.c === tc && pk.r === tr)
-          );
-          if (pickupStep) {
-            f.aiGoal = pickupStep;
-          } else {
-            const enemyStep = this.findNearestTargetStep(f, c, r, danger, (tc, tr) =>
-              this.fighters.some(
-                (o) =>
-                  o.alive &&
-                  o.slot !== f.slot &&
-                  Math.abs(Math.floor(o.x / TILE_PX) - tc) + Math.abs(Math.floor(o.y / TILE_PX) - tr) <= 1
-              )
-            );
-            if (enemyStep) {
-              f.aiGoal = enemyStep;
-            } else {
-              f.aiGoal = this.findNearestTargetStep(f, c, r, danger, (tc, tr) =>
-                DIRS.some(({ dc, dr }) => this.grid[tr + dr]?.[tc + dc] === 2)
-              );
+      // 2. Plan next safe objective: Pickup > Enemy attack spot > Soft block nearest an enemy
+      const pickupPath = this.findSafeTargetPath(
+        f,
+        c,
+        r,
+        danger,
+        (tc, tr, dist) => (this.pickups.some((pk) => pk.c === tc && pk.r === tr) ? 100 - dist * 5 : 0),
+        10
+      );
+
+      if (pickupPath) {
+        f.aiPath = pickupPath;
+      } else {
+        const huntPath = this.findSafeTargetPath(
+          f,
+          c,
+          r,
+          danger,
+          (tc, tr, dist) => {
+            let best = 0;
+            // Attack position with blast line-of-sight to an enemy
+            for (const o of enemies) {
+              const oc = Math.floor(o.x / TILE_PX);
+              const or = Math.floor(o.y / TILE_PX);
+              if (this.hasBlastLineOfSight(tc, tr, oc, or, f.fireRange, f.hasPierce)) {
+                best = Math.max(best, 90 - dist * 4);
+              }
             }
-          }
+            // Or tile adjacent to a soft block, biased toward nearest enemy
+            if (DIRS.some(({ dc, dr }) => this.grid[tr + dr]?.[tc + dc] === 2)) {
+              let minEnemyDist = 20;
+              for (const o of enemies) {
+                const d = Math.abs(Math.floor(o.x / TILE_PX) - tc) + Math.abs(Math.floor(o.y / TILE_PX) - tr);
+                if (d < minEnemyDist) minEnemyDist = d;
+              }
+              best = Math.max(best, 55 - dist * 3 - minEnemyDist * 1.2);
+            }
+            return best;
+          },
+          16
+        );
+
+        if (huntPath) {
+          f.aiPath = huntPath;
         }
       }
     }
 
-    if (!f.aiGoal) return { mx: 0, my: 0 };
-    const tx = (f.aiGoal.c + 0.5) * TILE_PX;
-    const ty = (f.aiGoal.r + 0.5) * TILE_PX;
+    return this.steerAlongPath(f, c, r);
+  }
+
+  /** Aligns perpendicular corridor axis first so AI never snags on pillar corners. */
+  private steerAlongPath(f: Fighter, c: number, r: number): { mx: number; my: number } {
+    if (f.aiPath.length === 0) return { mx: 0, my: 0 };
+    const next = f.aiPath[0];
+    const centerX = (c + 0.5) * TILE_PX;
+    const centerY = (r + 0.5) * TILE_PX;
+    const tx = (next.c + 0.5) * TILE_PX;
+    const ty = (next.r + 0.5) * TILE_PX;
+
+    // Moving horizontally to next tile -> center Y in current row first!
+    if (next.c !== c && Math.abs(f.y - centerY) > 6) {
+      return { mx: 0, my: Math.sign(centerY - f.y) };
+    }
+    // Moving vertically to next tile -> center X in current col first!
+    if (next.r !== r && Math.abs(f.x - centerX) > 6) {
+      return { mx: Math.sign(centerX - f.x), my: 0 };
+    }
+
     const dx = tx - f.x;
     const dy = ty - f.y;
-    if (Math.hypot(dx, dy) < 6) {
-      f.aiGoal = null;
-      return { mx: 0, my: 0 };
-    }
     if (Math.abs(dx) > Math.abs(dy)) {
       return { mx: Math.sign(dx), my: 0 };
     }
-    return { mx: 0, my: Math.sign(dy) };
+    if (Math.abs(dy) > 1) {
+      return { mx: 0, my: Math.sign(dy) };
+    }
+    return { mx: 0, my: 0 };
   }
 
   // ==================== FX & Helpers ====================
