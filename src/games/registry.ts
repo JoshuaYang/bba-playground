@@ -123,6 +123,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./cards/CardsGame.tsx')),
   },
+  {
+    id: 'miner',
+    title: '校园黄金矿工',
+    subtitle: 'CRAZY MINER',
+    description: '经典抓钩挖宝！抓金球、蓝钻、神秘盲盒和土里摸鱼的同学，逛课间小卖部买大力药水与炸药闯关！',
+    emoji: '🎣',
+    players: '单人经典闯关',
+    tags: ['抓摸鱼同学', '课间小卖部', 'TNT 连环爆'],
+    gradient: 'from-amber-500 via-yellow-600 to-orange-900',
+    accent: '#fbbf24',
+    status: 'ready',
+    component: lazy(() => import('./miner/MinerGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
