@@ -1187,13 +1187,16 @@ export class SnakeEngine {
       }
     }
 
+    // Classmate Head as Snake Head! (Bold expressive size, keep face upright)
+    const headR = Math.max(30, bodyR * 2.05);
+
     // Magnet aura around head
     if (s.magnetTimer > 0) {
       ctx.strokeStyle = 'rgba(248, 113, 113, 0.45)';
       ctx.lineWidth = 3;
       ctx.setLineDash([8, 8]);
       ctx.beginPath();
-      ctx.arc(s.x, s.y, bodyR + 34, 0, Math.PI * 2);
+      ctx.arc(s.x, s.y, headR + 24, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -1202,22 +1205,20 @@ export class SnakeEngine {
     if (s.shieldTimer > 0) {
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
       ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.arc(s.x, s.y, bodyR + 18, 0, Math.PI * 2);
+      ctx.arc(s.x, s.y, headR + 10, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
 
-    // Classmate Head as Snake Head! (Keep face upright, flip horizontally when moving left)
-    const headR = bodyR * 1.45;
     ctx.save();
     ctx.translate(s.x, s.y);
 
     // Colored circular collar badge behind head
     ctx.fillStyle = '#0f172a';
     ctx.strokeStyle = s.boosting ? '#fde047' : s.palette[0];
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.arc(0, 0, headR, 0, Math.PI * 2);
     ctx.fill();
@@ -1232,7 +1233,7 @@ export class SnakeEngine {
     if (s.headImg && s.headImg.complete) {
       const col = s.expr % 5;
       const row = Math.floor(s.expr / 5);
-      const drawSize = headR * 2.15;
+      const drawSize = headR * 2.55;
       ctx.drawImage(
         s.headImg,
         col * 256,
@@ -1240,7 +1241,7 @@ export class SnakeEngine {
         256,
         256,
         -drawSize / 2,
-        -drawSize / 2 - 2,
+        -drawSize / 2 - 3,
         drawSize,
         drawSize
       );
@@ -1249,7 +1250,7 @@ export class SnakeEngine {
 
     // Crown above #1 King
     if (isKing) {
-      ctx.font = '24px sans-serif';
+      ctx.font = '28px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('👑', s.x, s.y - headR - 14);
     }
