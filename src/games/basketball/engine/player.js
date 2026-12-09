@@ -46,6 +46,7 @@ export class Player {
     this.weaponSwing = null;
     this.tinyHeadTimer = 0;
     this.squashTimer = 0;
+    this.stompImmuneTimer = 0;
     this.headScale = 1;
     this.missStreak = 0;
 
@@ -121,6 +122,21 @@ export class Player {
     if (this.shieldTimer > 0) this.shieldTimer = Math.max(0, this.shieldTimer - dt);
     if (this.tinyHeadTimer > 0) this.tinyHeadTimer = Math.max(0, this.tinyHeadTimer - dt);
     if (this.squashTimer > 0) this.squashTimer = Math.max(0, this.squashTimer - dt);
+    if (this.stompImmuneTimer > 0) this.stompImmuneTimer = Math.max(0, this.stompImmuneTimer - dt);
+
+    // Defensive safety clamps so player state can never lock up permanently
+    if (!Number.isFinite(this.x) || !Number.isFinite(this.y)) {
+      this.x = this.slot === 0 ? 350 : 930;
+      this.y = COURT.floorY;
+    }
+    if (!Number.isFinite(this.vx)) this.vx = 0;
+    if (!Number.isFinite(this.vy)) this.vy = 0;
+    if (this.stunTimer > 1.5) this.stunTimer = 1.5;
+    if (this.freezeTimer > 1.8) this.freezeTimer = 1.8;
+    if (this.isDunking && this.dunkTimer > 0.85) {
+      this.isDunking = false;
+      this.isThunderDunk = false;
+    }
 
     // Smooth head scale: shrinks on tiny-head curse, inflates on hot streak!
     const targetHeadScale =
@@ -555,10 +571,11 @@ export class Player {
     if (ball.owner) return;
     if (ball.pickupLock > 0 && ball.pickupLockPlayer === this) return;
 
-    const bodyCenterX = this.x;
-    const bodyCenterY = this.y - 98;
-    const dist = Math.hypot(ball.x - bodyCenterX, ball.y - bodyCenterY);
-    const reach = this.megaLeapTimer > 0 ? 92 : 70;
+    // Measure distance from ball to closest point along player's full vertical body (feet to head)
+    // so a ball resting on the floor is ALWAYS reachable!
+    const clampedY = Math.max(this.y - 160, Math.min(this.y - 14, ball.y));
+    const dist = Math.hypot(ball.x - this.x, ball.y - clampedY);
+    const reach = this.megaLeapTimer > 0 ? 86 : 64;
 
     if (dist > reach) return;
 

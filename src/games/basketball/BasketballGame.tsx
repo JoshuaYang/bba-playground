@@ -153,7 +153,8 @@ export default function BasketballGame({ onExit }: GameComponentProps) {
     setScreen('select');
   };
 
-  const handleToggleMute = () => {
+  const handleToggleMute = (e?: React.MouseEvent<HTMLButtonElement>) => {
+    e?.currentTarget.blur();
     setMuted(sfx.toggleMute());
   };
 

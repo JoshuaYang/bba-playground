@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Crosshair,
   Flame,
+  Infinity as InfinityIcon,
   Pause,
   Play,
   RotateCcw,
@@ -31,6 +32,34 @@ import type { GameComponentProps } from '../registry.ts';
 type Screen = 'loading' | 'select' | 'playing' | 'paused' | 'levelup' | 'gameover';
 
 const STARTER_WEAPONS = ['fire_bball', 'laser_gun', 'katana', 'magic_book'];
+const ENDLESS_RECORD_KEY = 'bba_survivor_endless_best_v1';
+
+interface EndlessRecord {
+  bestTime: number;
+  bestKills: number;
+}
+
+function loadEndlessRecord(): EndlessRecord {
+  try {
+    const raw = localStorage.getItem(ENDLESS_RECORD_KEY);
+    if (!raw) return { bestTime: 0, bestKills: 0 };
+    const parsed = JSON.parse(raw);
+    return {
+      bestTime: Number(parsed.bestTime) || 0,
+      bestKills: Number(parsed.bestKills) || 0,
+    };
+  } catch {
+    return { bestTime: 0, bestKills: 0 };
+  }
+}
+
+function saveEndlessRecord(rec: EndlessRecord) {
+  try {
+    localStorage.setItem(ENDLESS_RECORD_KEY, JSON.stringify(rec));
+  } catch {
+    // ignore
+  }
+}
 
 function SheetIcon({
   sheet,
@@ -70,6 +99,9 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
   const [screen, setScreen] = useState<Screen>('loading');
   const [selectedCharId, setSelectedCharId] = useState<string>('');
   const [starterWeapon, setStarterWeapon] = useState<string>('fire_bball');
+  const [endlessMode, setEndlessMode] = useState(false);
+  const [endlessBest, setEndlessBest] = useState<EndlessRecord>(loadEndlessRecord);
+  const [isNewRecord, setIsNewRecord] = useState(false);
   const [muted, setMuted] = useState(false);
 
   const [hud, setHud] = useState<HudSnapshot | null>(null);
@@ -98,6 +130,21 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
         setScreen('levelup');
       },
       onGameOver: (res) => {
+        if (res.endless) {
+          const prev = loadEndlessRecord();
+          const broke = res.elapsed > prev.bestTime || res.kills > prev.bestKills;
+          setIsNewRecord(broke);
+          if (broke) {
+            const next = {
+              bestTime: Math.max(prev.bestTime, Math.floor(res.elapsed)),
+              bestKills: Math.max(prev.bestKills, res.kills),
+            };
+            saveEndlessRecord(next);
+            setEndlessBest(next);
+          }
+        } else {
+          setIsNewRecord(false);
+        }
         setResult(res);
         setScreen('gameover');
       },
@@ -144,8 +191,17 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
     const char = assets.roster.find((c) => c.id === selectedCharId) || assets.roster[0];
     if (!char) return;
     setResult(null);
+    setIsNewRecord(false);
     setScreen('playing');
-    engineRef.current.start(char, starterWeapon);
+    engineRef.current.start(char, starterWeapon, endlessMode);
+  };
+
+  const handleContinueEndless = () => {
+    if (!engineRef.current) return;
+    setEndlessMode(true);
+    setResult(null);
+    setScreen('playing');
+    engineRef.current.continueEndless();
   };
 
   const formatTime = (sec: number) => {
@@ -293,11 +349,19 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
 
               {/* Center: Clock + Boss HP */}
               <div className="flex flex-col items-center gap-1.5">
-                <div
-                  className="bg-slate-950/80 border border-white/20 rounded-2xl px-6 py-1 text-3xl font-black text-white tracking-wider shadow-lg"
-                  style={{ fontFamily: '"Impact", monospace' }}
-                >
-                  {formatTime(hud.elapsed)}
+                <div className="flex items-center gap-2">
+                  {hud.endless && (
+                    <span className="inline-flex items-center gap-1 bg-purple-600/90 border border-purple-300/60 rounded-xl px-3 py-1 text-sm font-black text-white shadow">
+                      <InfinityIcon className="w-4 h-4" /> 无尽
+                      {hud.bossesKilled > 0 && ` · 👑×${hud.bossesKilled}`}
+                    </span>
+                  )}
+                  <div
+                    className="bg-slate-950/80 border border-white/20 rounded-2xl px-6 py-1 text-3xl font-black text-white tracking-wider shadow-lg"
+                    style={{ fontFamily: '"Impact", monospace' }}
+                  >
+                    {formatTime(hud.elapsed)}
+                  </div>
                 </div>
                 {hud.boss && (
                   <div className="w-96 bg-slate-950/90 border-2 border-rose-500 rounded-xl p-1.5 shadow-xl">
@@ -352,14 +416,51 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
         {screen === 'select' && assets && (
           <section className="absolute inset-0 bg-[#090d1f]/82 backdrop-blur-md p-5 flex items-center justify-center z-20">
             <div className="w-full h-full bg-gradient-to-br from-slate-800/95 to-slate-950/98 border border-white/15 rounded-3xl p-6 flex flex-col justify-between gap-5 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center justify-between flex-wrap gap-3 border-b border-white/10 pb-3">
                 <div>
                   <h2 className="text-3xl font-black text-white">选择出战同学 & 初始武器</h2>
                   <p className="text-base text-slate-300 mt-0.5">
-                    坚持到 4:00 击败 👑 史莱姆王 Boss 通关！打碎森林木箱可掉红心、全屏磁铁与清屏核弹
+                    {endlessMode
+                      ? '♾️ 无尽割草：怪物无限进化、每 2 分钟刷出更强史莱姆王 Boss，满级后可无限叠攻速与伤害！'
+                      : '坚持到 4:00 击败 👑 史莱姆王 Boss 通关（通关后也可无缝转入无尽模式）！'}
                   </p>
                 </div>
+
+                {/* Mode Switcher */}
+                <div className="flex items-center gap-2 bg-slate-950/80 border border-white/15 rounded-2xl p-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setEndlessMode(false)}
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-black cursor-pointer transition ${
+                      !endlessMode
+                        ? 'bg-emerald-500 text-slate-950 shadow-md'
+                        : 'text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    <Trophy className="w-4 h-4" />
+                    标准通关
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEndlessMode(true)}
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-black cursor-pointer transition ${
+                      endlessMode
+                        ? 'bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white shadow-md'
+                        : 'text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    <InfinityIcon className="w-4 h-4" />
+                    无尽模式
+                  </button>
+                </div>
               </div>
+
+              {endlessMode && (endlessBest.bestTime > 0 || endlessBest.bestKills > 0) && (
+                <div className="flex items-center justify-center gap-6 bg-purple-950/45 border border-purple-400/30 rounded-2xl px-5 py-2 text-sm font-extrabold text-purple-200">
+                  <span>🏅 无尽最佳生存：{formatTime(endlessBest.bestTime)}</span>
+                  <span>🔥 最高击杀：{endlessBest.bestKills}</span>
+                </div>
+              )}
 
               <div className="flex-1 min-h-0 grid grid-cols-2 gap-6">
                 {/* Left: Pick Student */}
@@ -437,10 +538,14 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
                 <button
                   type="button"
                   onClick={startRun}
-                  className="bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:brightness-110 text-white rounded-2xl px-16 py-4 text-2xl font-black tracking-wider shadow-[0_12px_30px_rgba(16,185,129,0.45)] cursor-pointer transition flex items-center gap-2.5"
+                  className={`${
+                    endlessMode
+                      ? 'bg-gradient-to-r from-purple-600 via-fuchsia-500 to-rose-500 shadow-[0_12px_30px_rgba(168,85,247,0.45)]'
+                      : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 shadow-[0_12px_30px_rgba(16,185,129,0.45)]'
+                  } hover:brightness-110 text-white rounded-2xl px-16 py-4 text-2xl font-black tracking-wider cursor-pointer transition flex items-center gap-2.5`}
                 >
-                  <Flame className="w-7 h-7" />
-                  进入战场割草！
+                  {endlessMode ? <InfinityIcon className="w-7 h-7" /> : <Flame className="w-7 h-7" />}
+                  {endlessMode ? '开启无尽割草！' : '进入战场割草！'}
                 </button>
               </div>
             </div>
@@ -477,6 +582,8 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
                       >
                         {ch.kind === 'heal'
                           ? '回复'
+                          : ch.kind === 'endless_might' || ch.kind === 'endless_haste'
+                          ? `♾️ +${ch.nextLevel}`
                           : ch.isNew
                           ? '✨ 新获得'
                           : `升级 Lv.${ch.nextLevel}`}
@@ -555,12 +662,22 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
                   <>
                     <Trophy className="w-9 h-9 text-yellow-400" /> 通关胜利！击败史莱姆王！
                   </>
+                ) : result.endless ? (
+                  <>
+                    <InfinityIcon className="w-9 h-9 text-purple-400" /> 无尽模式结算
+                  </>
                 ) : (
                   <>💀 阵亡！下次把试卷全割光！</>
                 )}
               </h2>
 
-              <div className="grid grid-cols-3 gap-4 w-full">
+              {result.endless && isNewRecord && (
+                <div className="bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 font-black text-sm px-4 py-1 rounded-full shadow">
+                  🔥 刷新无尽最佳纪录！
+                </div>
+              )}
+
+              <div className={`grid gap-4 w-full ${result.endless ? 'grid-cols-4' : 'grid-cols-3'}`}>
                 <div className="bg-slate-900/80 rounded-2xl p-3">
                   <div className="text-sm text-slate-400 font-bold">生存时间</div>
                   <div className="text-2xl font-black text-cyan-300">{formatTime(result.elapsed)}</div>
@@ -573,20 +690,35 @@ export default function SurvivorGame({ onExit }: GameComponentProps) {
                   <div className="text-sm text-slate-400 font-bold">最终等级</div>
                   <div className="text-2xl font-black text-emerald-400">LV.{result.level}</div>
                 </div>
+                {result.endless && (
+                  <div className="bg-slate-900/80 rounded-2xl p-3">
+                    <div className="text-sm text-slate-400 font-bold">击杀 Boss</div>
+                    <div className="text-2xl font-black text-purple-300">👑 {result.bossesKilled}</div>
+                  </div>
+                )}
               </div>
 
-              <div className="flex gap-4">
+              <div className="flex flex-wrap justify-center gap-3">
+                {result.victory && !result.endless && (
+                  <button
+                    type="button"
+                    onClick={handleContinueEndless}
+                    className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-fuchsia-500 hover:brightness-110 text-white rounded-xl px-8 py-3.5 text-xl font-black cursor-pointer shadow-lg"
+                  >
+                    <InfinityIcon className="w-6 h-6" /> 继续无尽模式
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={startRun}
-                  className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white rounded-xl px-9 py-3.5 text-xl font-black cursor-pointer"
+                  className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white rounded-xl px-8 py-3.5 text-xl font-black cursor-pointer"
                 >
                   <RotateCcw className="w-5 h-5" /> 再来一局
                 </button>
                 <button
                   type="button"
                   onClick={() => setScreen('select')}
-                  className="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white rounded-xl px-7 py-3.5 text-xl font-bold cursor-pointer"
+                  className="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white rounded-xl px-6 py-3.5 text-xl font-bold cursor-pointer"
                 >
                   <Users className="w-5 h-5" /> 换角色/武器
                 </button>

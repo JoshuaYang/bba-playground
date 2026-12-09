@@ -347,6 +347,7 @@ export class GameEngine {
       attacker.isDunking ||
       victim.isDunking ||
       victim.squashTimer > 0 ||
+      victim.stompImmuneTimer > 0 ||
       victim.freezeTimer > 0
     ) {
       return;
@@ -355,20 +356,23 @@ export class GameEngine {
     const topOfVictim = victim.y - 185 * victim.headScale;
     const headMid = victim.y - 105;
     if (dx < 52 && attacker.y >= topOfVictim && attacker.y <= headMid) {
-      // Bounce high off victim's head!
-      attacker.vy = -960;
+      // Bounce off victim's head with slight horizontal separation to prevent infinite stunlock
+      const sepDir = attacker.x >= victim.x ? 1 : -1;
+      attacker.vx = sepDir * Math.max(Math.abs(attacker.vx), 240);
+      attacker.vy = -900;
       attacker.onGround = false;
-      attacker.jumpsLeft = 2;
+      attacker.jumpsLeft = 1;
       attacker.addSuper(15);
       attacker.headVelY -= 200;
 
-      // Squash victim like a pancake!
-      victim.squashTimer = 0.65;
-      victim.stunTimer = Math.max(victim.stunTimer, 0.55);
+      // Squash victim briefly with post-stomp immunity so they can't be chain-locked
+      victim.squashTimer = 0.55;
+      victim.stunTimer = Math.max(victim.stunTimer, 0.42);
+      victim.stompImmuneTimer = 1.6;
       victim.isCharging = false;
       victim.setExpression(EXPR.ANGRY, 4, 1.3);
       if (this.ball.owner === victim) {
-        this.ball.launch(victim.x, victim.y - 90, (attacker.x > victim.x ? -1 : 1) * 240, -380, victim, {
+        this.ball.launch(victim.x, victim.y - 90, -sepDir * 240, -380, victim, {
           isShot: false,
           pickupLock: 0.3,
         });

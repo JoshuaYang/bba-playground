@@ -14,7 +14,7 @@ import { survivorSfx } from './audio.ts';
 import type { CharacterConfig } from '../../../types.ts';
 
 export interface UpgradeChoice {
-  kind: 'weapon' | 'passive' | 'heal';
+  kind: 'weapon' | 'passive' | 'heal' | 'endless_might' | 'endless_haste';
   id: string;
   name: string;
   desc: string;
@@ -36,6 +36,8 @@ export interface HudSnapshot {
   kills: number;
   dashReady: number; // 0..1
   autoAim: boolean;
+  endless: boolean;
+  bossesKilled: number;
   weapons: { id: string; level: number }[];
   passives: { id: string; level: number }[];
   boss: { name: string; hp: number; maxHp: number } | null;
@@ -43,6 +45,8 @@ export interface HudSnapshot {
 
 export interface SurvivorResult {
   victory: boolean;
+  endless: boolean;
+  bossesKilled: number;
   elapsed: number;
   kills: number;
   level: number;
@@ -221,6 +225,12 @@ export class SurvivorEngine {
   private eliteTimer = 55;
   private bossSpawned = false;
   private boss: Enemy | null = null;
+  private endless = false;
+  private nextBossTime = BOSS_SPAWN_TIME;
+  private bossTier = 0;
+  private bossesKilled = 0;
+  private endlessMightBonus = 0;
+  private endlessHasteBonus = 0;
 
   // Camera & feel
   private camX = WORLD_SIZE / 2;
@@ -304,9 +314,15 @@ export class SurvivorEngine {
     return this.autoAim;
   }
 
-  start(char: CharacterConfig, startWeaponId = 'fire_bball') {
+  start(char: CharacterConfig, startWeaponId = 'fire_bball', endless = false) {
     this.char = char;
     this.headImg = this.assets.heads.get(char.id);
+    this.endless = endless;
+    this.nextBossTime = endless ? 120 : BOSS_SPAWN_TIME;
+    this.bossTier = 0;
+    this.bossesKilled = 0;
+    this.endlessMightBonus = 0;
+    this.endlessHasteBonus = 0;
     this.px = WORLD_SIZE / 2;
     this.py = WORLD_SIZE / 2;
     this.camX = this.px;
@@ -346,7 +362,10 @@ export class SurvivorEngine {
     this.boss = null;
     this.shakeTime = 0;
     this.flashAlpha = 0;
-    this.showBanner('⚔️ 生存开始！割草清屏！', 1.8);
+    this.showBanner(
+      endless ? '♾️ 无尽模式开启！每2分钟降临更强Boss！' : '⚔️ 生存开始！割草清屏！',
+      2.0
+    );
 
     this.populateForest();
     this.state = 'playing';
@@ -401,6 +420,20 @@ export class SurvivorEngine {
     return false;
   }
 
+  continueEndless() {
+    if (this.state !== 'gameover') return;
+    this.endless = true;
+    this.bossesKilled = Math.max(1, this.bossesKilled);
+    this.bossTier = Math.max(1, this.bossTier);
+    this.nextBossTime = this.elapsed + 120;
+    this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.5));
+    this.invulnTimer = 2.0;
+    this.showBanner('♾️ 进入无尽模式！波次与Boss持续进化！', 2.4);
+    this.state = 'playing';
+    this.emitHud();
+    this.lastTime = performance.now();
+  }
+
   applyUpgrade(choice: UpgradeChoice) {
     if (choice.kind === 'weapon') {
       this.weapons.set(choice.id, choice.nextLevel);
@@ -413,7 +446,12 @@ export class SurvivorEngine {
         this.shield = Math.min(40 + choice.nextLevel * 15, this.shield + 25);
       }
     } else if (choice.kind === 'heal') {
+      this.maxHp += 15;
       this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.45));
+    } else if (choice.kind === 'endless_might') {
+      this.endlessMightBonus += 0.1;
+    } else if (choice.kind === 'endless_haste') {
+      this.endlessHasteBonus += 0.06;
     }
 
     this.setExpr(1, 1.5);
@@ -461,11 +499,11 @@ export class SurvivorEngine {
   }
 
   private getMightMult(): number {
-    return 1 + this.getStat('might') * 0.18;
+    return 1 + this.getStat('might') * 0.18 + this.endlessMightBonus;
   }
 
   private getCdMult(): number {
-    return Math.pow(0.88, this.getStat('haste'));
+    return Math.max(0.28, Math.pow(0.88, this.getStat('haste')) * Math.pow(0.94, this.endlessHasteBonus / 0.06));
   }
 
   private getAreaMult(): number {
@@ -628,29 +666,35 @@ export class SurvivorEngine {
   }
 
   private updateSpawner(dt: number) {
-    // Spawn Slime King Boss at 4:00 (240s)
-    if (!this.bossSpawned && this.elapsed >= BOSS_SPAWN_TIME) {
+    // Boss spawning: once at 4:00 in standard mode, or every 2:00 with escalating tier in endless mode
+    if (this.endless) {
+      if (!this.boss && this.elapsed >= this.nextBossTime) {
+        this.nextBossTime = this.elapsed + 120;
+        this.spawnBoss();
+      }
+    } else if (!this.bossSpawned && this.elapsed >= BOSS_SPAWN_TIME) {
       this.bossSpawned = true;
       this.spawnBoss();
     }
 
-    // Elite monster every ~50s
+    // Elite monster every ~48s (faster in late endless)
     this.eliteTimer -= dt;
     if (this.eliteTimer <= 0) {
-      this.eliteTimer = 48;
+      this.eliteTimer = this.endless ? Math.max(24, 46 - Math.floor(this.elapsed / 90) * 4) : 48;
       this.spawnEnemy(this.pickWaveEnemyType(), true);
       this.showBanner('⚠️ 精英怪来袭！击杀掉宝箱！', 1.8);
     }
 
     // Regular swarm density scales smoothly with elapsed time
     this.spawnTimer -= dt;
-    const cap = Math.min(160, 26 + Math.floor(this.elapsed * 0.55));
+    const maxCap = this.endless ? 210 : 160;
+    const cap = Math.min(maxCap, 26 + Math.floor(this.elapsed * 0.55));
     if (this.spawnTimer <= 0 && this.enemies.length < cap) {
-      const batch = 1 + Math.floor(this.elapsed / 55);
+      const batch = Math.min(10, 1 + Math.floor(this.elapsed / 55));
       for (let i = 0; i < batch; i++) {
         this.spawnEnemy(this.pickWaveEnemyType(), false);
       }
-      this.spawnTimer = Math.max(0.26, 1.05 - this.elapsed * 0.0028);
+      this.spawnTimer = Math.max(this.endless ? 0.18 : 0.26, 1.05 - this.elapsed * 0.0028);
     }
 
     // Replenish crates occasionally
@@ -708,10 +752,12 @@ export class SurvivorEngine {
   }
 
   private spawnBoss() {
+    this.bossTier += 1;
+    const tier = this.bossTier;
     const angle = Math.random() * Math.PI * 2;
     const x = Math.max(200, Math.min(WORLD_SIZE - 200, this.px + Math.cos(angle) * 460));
     const y = Math.max(200, Math.min(WORLD_SIZE - 200, this.py + Math.sin(angle) * 460));
-    const bossHp = 3200;
+    const bossHp = this.endless ? Math.round(2800 * Math.pow(1.48, tier - 1)) : 3200;
     const boss: Enemy = {
       id: this.nextEnemyId++,
       type: 'slime_king',
@@ -721,11 +767,11 @@ export class SurvivorEngine {
       vy: 0,
       hp: bossHp,
       maxHp: bossHp,
-      speed: 102,
-      damage: 28,
+      speed: Math.min(175, 102 + (tier - 1) * 8),
+      damage: Math.round(28 * (1 + (tier - 1) * 0.2)),
       radius: 58,
       drawSize: 175,
-      xp: 200,
+      xp: 220 * tier,
       facing: 1,
       animTime: 0,
       hitFlash: 0,
@@ -739,7 +785,12 @@ export class SurvivorEngine {
     this.boss = boss;
     survivorSfx.bossSpawn();
     this.shake(14, 0.4);
-    this.showBanner('👑 史莱姆王 Boss 降临！击败它通关！', 2.8);
+    this.showBanner(
+      this.endless
+        ? `👑 史莱姆王 Mk.${tier} 降临！击杀掉超级宝箱！`
+        : '👑 史莱姆王 Boss 降临！击败它通关！',
+      2.8
+    );
     this.emitHud();
   }
 
@@ -1326,12 +1377,27 @@ export class SurvivorEngine {
 
     if (e.isBoss) {
       this.boss = null;
+      this.bossesKilled += 1;
       this.spawnPixelFx('explosion', e.x, e.y, 2.4, 1.0);
       survivorSfx.levelUp();
       this.shake(18, 0.5);
+
+      if (this.endless) {
+        // Endless mode: Boss drops massive heal + magnet + instant chest upgrade!
+        this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.5));
+        for (const other of this.pickups) {
+          if (other.kind === 'xp') other.magnetized = true;
+        }
+        this.showBanner(`👑 击杀史莱姆王 Mk.${this.bossTier}！全屏磁吸 + 回复！`, 2.4);
+        this.triggerLevelUp();
+        return;
+      }
+
       this.state = 'gameover';
       this.onGameOver({
         victory: true,
+        endless: false,
+        bossesKilled: this.bossesKilled,
         elapsed: this.elapsed,
         kills: this.kills,
         level: this.level,
@@ -1408,6 +1474,8 @@ export class SurvivorEngine {
       this.state = 'gameover';
       this.onGameOver({
         victory: false,
+        endless: this.endless,
+        bossesKilled: this.bossesKilled,
         elapsed: this.elapsed,
         kills: this.kills,
         level: this.level,
@@ -1530,18 +1598,44 @@ export class SurvivorEngine {
     }
 
     const picked = pool.slice(0, 3);
-    while (picked.length < 3) {
-      picked.push({
+    const endlessFillers: UpgradeChoice[] = [
+      {
+        kind: 'endless_might',
+        id: 'endless_might',
+        name: '无限狂暴',
+        desc: '所有武器伤害永久 +10%（可无限叠加）',
+        iconSheet: 'rpgIcons',
+        iconIdx: 4,
+        color: '#f97316',
+        nextLevel: Math.round(this.endlessMightBonus * 10) + 1,
+        isNew: false,
+      },
+      {
+        kind: 'endless_haste',
+        id: 'endless_haste',
+        name: '极限超频',
+        desc: '所有武器冷却永久加快 6%（可无限叠加）',
+        iconSheet: 'rpgIcons',
+        iconIdx: 12,
+        color: '#38bdf8',
+        nextLevel: Math.round(this.endlessHasteBonus / 0.06) + 1,
+        isNew: false,
+      },
+      {
         kind: 'heal',
         id: 'heal',
         name: '超级急救包',
-        desc: '立即恢复 45% 最大生命值',
+        desc: '生命上限 +15 并立即恢复 45% 生命值',
         iconSheet: 'rpgIcons',
         iconIdx: 17,
         color: '#ef4444',
         nextLevel: 1,
         isNew: false,
-      });
+      },
+    ];
+    let fIdx = 0;
+    while (picked.length < 3) {
+      picked.push(endlessFillers[fIdx++ % endlessFillers.length]);
     }
     return picked;
   }
@@ -1558,9 +1652,17 @@ export class SurvivorEngine {
       kills: this.kills,
       dashReady: Math.max(0, 1 - this.dashCd / 1.8),
       autoAim: this.autoAim,
+      endless: this.endless,
+      bossesKilled: this.bossesKilled,
       weapons: Array.from(this.weapons.entries()).map(([id, level]) => ({ id, level })),
       passives: Array.from(this.passives.entries()).map(([id, level]) => ({ id, level })),
-      boss: this.boss ? { name: '👑 史莱姆王', hp: Math.max(0, this.boss.hp), maxHp: this.boss.maxHp } : null,
+      boss: this.boss
+        ? {
+            name: this.endless ? `👑 史莱姆王 Mk.${this.bossTier}` : '👑 史莱姆王',
+            hp: Math.max(0, this.boss.hp),
+            maxHp: this.boss.maxHp,
+          }
+        : null,
     });
   }
 
