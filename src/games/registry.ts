@@ -97,6 +97,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./defense/DefenseGame.tsx')),
   },
+  {
+    id: 'merge',
+    title: '合成大同学',
+    subtitle: 'CRAZY MERGE',
+    description: '合成大西瓜校园魔改版！相同同学撞一起越合越大，附带狂晃课桌、木锤点杀，冲刺终极巨无霸同学！',
+    emoji: '🍉',
+    players: '单人物理合成',
+    tags: ['10 阶表情进化', '狂晃课桌', '木锤点杀'],
+    gradient: 'from-yellow-400 via-orange-500 to-rose-600',
+    accent: '#facc15',
+    status: 'ready',
+    component: lazy(() => import('./merge/MergeGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
