@@ -160,6 +160,8 @@ export interface BomberStartConfig {
   p2CharId?: string;
 }
 
+const FIGHTER_HALF = TILE_PX * 0.31;
+
 const DIRS = [
   { dc: 0, dr: -1 },
   { dc: 0, dr: 1 },
@@ -337,8 +339,8 @@ export class BomberEngine {
       for (let c = 0; c < GRID_COLS; c++) {
         const rand = Math.random();
         fRow.push(rand < 0.6 ? 0 : rand < 0.8 ? 1 : rand < 0.92 ? 2 : 3);
-        // Wooden crates (8, 9) + occasional bush/barrel (4, 5)
-        pRow.push(Math.random() < 0.72 ? (Math.random() < 0.55 ? 8 : 9) : Math.random() < 0.5 ? 4 : 5);
+        // Wooden crates (8), barrels (9), and dense bushes (6, 7) — unmistakably solid destructibles
+        pRow.push(Math.random() < 0.72 ? (Math.random() < 0.55 ? 8 : 9) : Math.random() < 0.5 ? 6 : 7);
 
         const isBorder = r === 0 || c === 0 || r === GRID_ROWS - 1 || c === GRID_COLS - 1;
         const isPillar = r % 2 === 0 && c % 2 === 0;
@@ -591,7 +593,7 @@ export class BomberEngine {
 
     const speed = 215 * (1 + f.speedLevel * 0.14);
     const step = speed * dt;
-    const half = TILE_PX * 0.34;
+    const half = FIGHTER_HALF;
 
     // Normalize diagonal slightly, or prioritize single axis with corner-assist
     const len = Math.hypot(mx, my) || 1;
@@ -631,15 +633,20 @@ export class BomberEngine {
       }
     }
 
-    // Release passThrough flags once fighter leaves a bomb's tile
+    // Release passThrough flags ONLY once fighter's full AABB has completely cleared the bomb's tile
     for (const b of this.bombs) {
-      if (b.passThroughSlots.has(f.slot)) {
-        const dist = Math.hypot(f.x - b.x, f.y - b.y);
-        if (dist > TILE_PX * 0.72) {
-          b.passThroughSlots.delete(f.slot);
-        }
+      if (b.passThroughSlots.has(f.slot) && !this.fighterOverlapsTile(f.x, f.y, FIGHTER_HALF, b.c, b.r)) {
+        b.passThroughSlots.delete(f.slot);
       }
     }
+  }
+
+  private fighterOverlapsTile(x: number, y: number, half: number, c: number, r: number): boolean {
+    const minX = c * TILE_PX;
+    const maxX = (c + 1) * TILE_PX;
+    const minY = r * TILE_PX;
+    const maxY = (r + 1) * TILE_PX;
+    return x + half > minX && x - half < maxX && y + half > minY && y - half < maxY;
   }
 
   private isTileWalkable(f: Fighter, c: number, r: number): boolean {
@@ -708,7 +715,7 @@ export class BomberEngine {
     const passThrough = new Set<number>();
     for (const other of this.fighters) {
       if (!other.alive) continue;
-      if (Math.hypot(other.x - (c + 0.5) * TILE_PX, other.y - (r + 0.5) * TILE_PX) < TILE_PX * 0.72) {
+      if (this.fighterOverlapsTile(other.x, other.y, FIGHTER_HALF, c, r)) {
         passThrough.add(other.slot);
       }
     }
@@ -761,6 +768,11 @@ export class BomberEngine {
           b.r = Math.max(1, Math.min(GRID_ROWS - 2, Math.floor(b.y / TILE_PX)));
           b.x = (b.c + 0.5) * TILE_PX;
           b.y = (b.r + 0.5) * TILE_PX;
+          for (const f of this.fighters) {
+            if (f.alive && this.fighterOverlapsTile(f.x, f.y, FIGHTER_HALF, b.c, b.r)) {
+              b.passThroughSlots.add(f.slot);
+            }
+          }
         } else {
           b.x = nx;
           b.y = ny;
