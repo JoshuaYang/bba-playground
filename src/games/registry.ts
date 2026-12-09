@@ -110,6 +110,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./merge/MergeGame.tsx')),
   },
+  {
+    id: 'cards',
+    title: '校园肉鸽卡牌',
+    subtitle: 'CRAZY SPIRE',
+    description: '简化版杀戮尖塔！16张道具武器技能卡构筑牌组，冰冻、剧毒、力量叠伤，一路爬塔推翻史莱姆王！',
+    emoji: '🃏',
+    players: '单人策略卡牌',
+    tags: ['16 张构筑卡牌', '冰冻 / 剧毒流', '5层 + 无尽爬塔'],
+    gradient: 'from-purple-600 via-fuchsia-700 to-slate-900',
+    accent: '#c084fc',
+    status: 'ready',
+    component: lazy(() => import('./cards/CardsGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
