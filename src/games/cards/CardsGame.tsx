@@ -781,7 +781,7 @@ export default function CardsGame({ onExit }: GameComponentProps) {
             </div>
 
             {/* Bottom Card Hand Dock */}
-            <div className="shrink-0 h-56 px-5 py-3 bg-slate-950/95 border-t border-white/15 flex items-center justify-between gap-4 z-20">
+            <div className="shrink-0 h-60 px-5 py-2 bg-slate-950/95 border-t border-white/15 flex items-center justify-between gap-4 z-20">
               {/* Left: Energy Orb + Draw Pile */}
               <div className="flex flex-col items-center gap-2 shrink-0 w-24">
                 <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 border-3 border-yellow-200 flex flex-col items-center justify-center shadow-[0_0_24px_rgba(251,191,36,0.45)]">
@@ -796,7 +796,7 @@ export default function CardsGame({ onExit }: GameComponentProps) {
               </div>
 
               {/* Center: Hand of Cards */}
-              <div className="flex-1 flex items-center justify-center gap-2.5 overflow-x-auto py-1">
+              <div className="flex-1 flex items-center justify-center gap-3 overflow-x-auto pt-6 pb-2 px-3">
                 {hand.map((card) => {
                   const def = CARD_BY_ID[card.defId];
                   const canPlay = !enemyActing && energy >= def.cost;
@@ -812,7 +812,7 @@ export default function CardsGame({ onExit }: GameComponentProps) {
                       style={{ borderColor: canPlay ? def.color : 'rgba(255,255,255,0.12)' }}
                       className={`relative w-36 h-44 shrink-0 rounded-2xl p-2.5 border-2 flex flex-col items-center justify-between text-center bg-gradient-to-b from-slate-800 to-slate-950 transition-all ${
                         canPlay
-                          ? 'hover:-translate-y-3 hover:shadow-[0_14px_30px_rgba(0,0,0,0.65)] cursor-pointer'
+                          ? 'hover:-translate-y-2.5 hover:shadow-[0_14px_30px_rgba(0,0,0,0.65)] cursor-pointer'
                           : 'opacity-45 cursor-not-allowed'
                       }`}
                     >
