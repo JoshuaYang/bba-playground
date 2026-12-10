@@ -700,7 +700,7 @@ export class PinballEngine {
     ctx.fillStyle = '#090d1f';
     ctx.fillRect(0, 0, cw, ch);
 
-    const pad = 6;
+    const pad = 0;
     const scale = Math.min((cw - pad * 2) / BOARD_W, (ch - pad * 2) / BOARD_H);
     const sx = this.shakeTimer > 0 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
     const sy = this.shakeTimer > 0 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;

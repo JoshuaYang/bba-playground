@@ -574,15 +574,30 @@ export class MinerEngine {
     if (!cw || !ch) return;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#090d1f';
-    ctx.fillRect(0, 0, cw, ch);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
-    const pad = 12;
-    const scale = Math.min((cw - pad * 2) / STAGE_W, (ch - pad * 2) / STAGE_H);
+    const scale = Math.min(cw / STAGE_W, ch / STAGE_H);
     const sx = this.shakeTimer > 0 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
     const sy = this.shakeTimer > 0 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
     const ox = (cw - STAGE_W * scale) / 2 + sx * scale;
     const oy = (ch - STAGE_H * scale) / 2 + sy * scale;
+
+    // Full-bleed sky, grass, and underground soil across entire canvas
+    const fullSurfaceY = oy + SURFACE_Y * scale;
+    const fullSky = ctx.createLinearGradient(0, 0, 0, Math.max(1, fullSurfaceY));
+    fullSky.addColorStop(0, '#1e3a8a');
+    fullSky.addColorStop(1, '#38bdf8');
+    ctx.fillStyle = fullSky;
+    ctx.fillRect(0, 0, cw, Math.max(0, fullSurfaceY));
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(0, fullSurfaceY - 12 * scale, cw, 14 * scale);
+    const fullSoil = ctx.createLinearGradient(0, fullSurfaceY, 0, ch);
+    fullSoil.addColorStop(0, '#78350f');
+    fullSoil.addColorStop(0.55, '#451a03');
+    fullSoil.addColorStop(1, '#1c1008');
+    ctx.fillStyle = fullSoil;
+    ctx.fillRect(0, fullSurfaceY, cw, Math.max(0, ch - fullSurfaceY));
 
     ctx.save();
     ctx.translate(ox, oy);

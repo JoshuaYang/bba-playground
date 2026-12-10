@@ -631,10 +631,12 @@ export class MergeEngine {
     if (!cw || !ch) return;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, cw, ch);
 
-    const pad = 16;
-    const scale = Math.min((cw - pad * 2) / (JAR_W + 24), (ch - pad * 2) / (JAR_H + 24));
+    const pad = 4;
+    const scale = Math.min((cw - pad * 2) / (JAR_W + 8), (ch - pad * 2) / (JAR_H + 8));
     const sx = this.shakeTimer > 0 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
     const sy = this.shakeTimer > 0 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
     const ox = (cw - JAR_W * scale) / 2 + sx * scale;

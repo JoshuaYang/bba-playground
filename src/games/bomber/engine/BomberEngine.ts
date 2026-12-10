@@ -1453,6 +1453,8 @@ export class BomberEngine {
     const ch = this.canvas.height;
     if (!cw || !ch) return;
 
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, cw, ch);
 
     // Background
@@ -1463,7 +1465,7 @@ export class BomberEngine {
     ctx.fillRect(0, 0, cw, ch);
 
     // Compute board scale & centered offset
-    const pad = 16;
+    const pad = 4;
     const scale = Math.min((cw - pad * 2) / BOARD_W, (ch - pad * 2) / BOARD_H);
     const sx = this.shakeTimer > 0 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
     const sy = this.shakeTimer > 0 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;

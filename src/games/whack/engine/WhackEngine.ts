@@ -199,15 +199,15 @@ export class WhackEngine {
   }
 
   private computeHoleLayout(viewW: number, viewH: number) {
-    const padX = Math.max(36, viewW * 0.08);
-    const padTop = Math.max(40, viewH * 0.1);
-    const padBot = Math.max(24, viewH * 0.06);
-    const availW = Math.min(960, viewW - padX * 2);
-    const availH = Math.min(640, viewH - padTop - padBot);
+    const padX = Math.max(20, viewW * 0.04);
+    const padTop = Math.max(20, viewH * 0.05);
+    const padBot = Math.max(16, viewH * 0.04);
+    const availW = viewW - padX * 2;
+    const availH = viewH - padTop - padBot;
     const cellW = availW / 3;
     const cellH = availH / 3;
-    const startX = (viewW - availW) / 2;
-    const startY = padTop + (viewH - padTop - padBot - availH) / 2;
+    const startX = padX;
+    const startY = padTop;
 
     this.holeRects = [];
     for (let r = 0; r < 3; r++) {
@@ -216,8 +216,8 @@ export class WhackEngine {
           idx: r * 3 + c,
           cx: startX + (c + 0.5) * cellW,
           cy: startY + (r + 0.62) * cellH,
-          w: Math.min(220, cellW * 0.78),
-          h: Math.min(175, cellH * 0.78),
+          w: Math.min(340, cellW * 0.84),
+          h: Math.min(240, cellH * 0.82),
         });
       }
     }
@@ -678,6 +678,8 @@ export class WhackEngine {
     const viewW = cw / dpr;
     const viewH = ch / dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     // Classroom chalkboard / arcade backdrop
     const fever = this.isFever();

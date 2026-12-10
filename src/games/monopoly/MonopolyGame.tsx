@@ -679,7 +679,7 @@ export default function MonopolyGame({ onExit }: GameComponentProps) {
 
         {/* 7x7 Board Stage */}
         {(screen === 'playing' || screen === 'gameover') && assets && (
-          <div className="w-full h-full max-w-[1060px] grid grid-cols-7 grid-rows-7 gap-1.5">
+          <div className="w-full h-full grid grid-cols-7 grid-rows-7 gap-2">
             {/* Perimeter 24 Tiles */}
             {BOARD_TILES.map((tile) => {
               const own = ownership[tile.index];

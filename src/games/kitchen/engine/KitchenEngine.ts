@@ -1438,18 +1438,19 @@ export class KitchenEngine {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    // Full-bleed cafeteria backdrop
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
-    bgGrad.addColorStop(0, '#1e1b4b');
-    bgGrad.addColorStop(0.2, '#0f172a');
-    bgGrad.addColorStop(1, '#1e293b');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, cw, ch);
-
-    const pad = 8;
-    const scale = Math.min((cw - pad * 2) / CANVAS_W, (ch - pad * 2) / CANVAS_H);
+    const scale = Math.min(cw / CANVAS_W, ch / CANVAS_H);
     const ox = (cw - CANVAS_W * scale) / 2;
     const oy = (ch - CANVAS_H * scale) / 2;
+
+    // Seamless full-bleed cafeteria backdrop matching Row 0 customer zone + floor
+    const row1Y = oy + TILE_SIZE * scale;
+    const topZone = ctx.createLinearGradient(0, 0, 0, Math.max(1, row1Y));
+    topZone.addColorStop(0, '#1e1b4b');
+    topZone.addColorStop(1, '#312e81');
+    ctx.fillStyle = topZone;
+    ctx.fillRect(0, 0, cw, Math.max(0, row1Y));
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, row1Y, cw, Math.max(0, ch - row1Y));
 
     ctx.save();
     ctx.translate(ox, oy);

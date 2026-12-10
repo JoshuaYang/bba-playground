@@ -1113,14 +1113,28 @@ export class FighterEngine {
     if (!cw || !ch) return;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#090d1f';
-    ctx.fillRect(0, 0, cw, ch);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     const scale = Math.min(cw / STAGE_W, ch / STAGE_H);
     const sx = this.shakeTimer > 0 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
     const sy = this.shakeTimer > 0 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
     const ox = (cw - STAGE_W * scale) / 2 + sx * scale;
     const oy = (ch - STAGE_H * scale) / 2 + sy * scale;
+
+    // Full-bleed rooftop sky & arena floor across entire canvas
+    const fullFloorY = oy + FLOOR_Y * scale;
+    const fullSky = ctx.createLinearGradient(0, 0, 0, Math.max(1, fullFloorY));
+    fullSky.addColorStop(0, '#1e1b4b');
+    fullSky.addColorStop(0.6, '#312e81');
+    fullSky.addColorStop(1, '#4c1d95');
+    ctx.fillStyle = fullSky;
+    ctx.fillRect(0, 0, cw, Math.max(0, fullFloorY));
+    const fullFloor = ctx.createLinearGradient(0, fullFloorY, 0, ch);
+    fullFloor.addColorStop(0, '#1e293b');
+    fullFloor.addColorStop(1, '#090d1f');
+    ctx.fillStyle = fullFloor;
+    ctx.fillRect(0, fullFloorY, cw, Math.max(0, ch - fullFloorY));
 
     ctx.save();
     ctx.translate(ox, oy);
