@@ -149,6 +149,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./fighter/FighterGame.tsx')),
   },
+  {
+    id: 'monopoly',
+    title: '校园极速大富翁',
+    subtitle: 'CRAZY MONOPOLY',
+    description: '24格校园棋盘买地收租！拆迁炸弹、香蕉皮、超级磁铁与遥控骰子，15回合极速角逐校园首富！',
+    emoji: '🎲',
+    players: '1P / 2P + AI 桌游',
+    tags: ['买地升级', '拆迁炸弹', '15 回合极速'],
+    gradient: 'from-amber-400 via-orange-600 to-indigo-900',
+    accent: '#fbbf24',
+    status: 'ready',
+    component: lazy(() => import('./monopoly/MonopolyGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
