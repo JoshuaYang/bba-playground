@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Gamepad2, Lock, Maximize2, Minimize2, Play, Users, X } from 'lucide-react';
+import { Gamepad2, Lock, Maximize2, Minimize2, Users, X } from 'lucide-react';
 import { GAME_REGISTRY, type GameMeta } from '../games/registry.ts';
 import { loadSharedRoster } from '../shared/roster.ts';
 import { HeadPortrait } from '../shared/components/HeadPortrait.tsx';
@@ -139,7 +139,7 @@ export function HomeHub({ onSelectGame }: HomeHubProps) {
 
               {/* Bottom Info */}
               <div className="relative z-10 flex items-end justify-between gap-4">
-                <div className="flex flex-col gap-2 max-w-[74%]">
+                <div className={`flex flex-col gap-2 ${isReady ? 'w-full' : 'max-w-[74%]'}`}>
                   <div className="flex items-center gap-2.5">
                     <span className="text-4xl">{game.emoji}</span>
                     <div>
@@ -166,19 +166,13 @@ export function HomeHub({ onSelectGame }: HomeHubProps) {
                   </div>
                 </div>
 
-                {/* Right Action */}
-                <div className="flex flex-col items-end gap-3 shrink-0">
-                  {isReady ? (
-                    <div className="flex items-center gap-2 bg-white text-slate-950 group-hover:bg-yellow-300 rounded-2xl px-6 py-3 text-lg font-black shadow-xl transition">
-                      <Play className="w-5 h-5 fill-current" />
-                      进入游戏
-                    </div>
-                  ) : (
+                {!isReady && (
+                  <div className="flex flex-col items-end gap-3 shrink-0">
                     <div className="bg-slate-900/70 text-slate-400 border border-white/15 rounded-2xl px-5 py-2.5 text-base font-bold">
                       敬请期待
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </button>
           );
