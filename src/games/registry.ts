@@ -201,6 +201,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./rush/RushGame.tsx')),
   },
+  {
+    id: 'toss',
+    title: '课桌抛物大战',
+    subtitle: 'CRAZY TOSS',
+    description: '经典猫狗大战 / 弹弹堂式 2D 风力抛物线互砸！调角度控力度，扔黑板擦、铁篮球与臭袜子越墙爆头对手！',
+    emoji: '🎯',
+    players: '1P / 2P 回合互砸',
+    tags: ['风力抛物线', '二连砸 / 巨无霸', '拖拽 + 蓄力双操作'],
+    gradient: 'from-orange-500 via-amber-500 to-rose-700',
+    accent: '#fb923c',
+    status: 'ready',
+    component: lazy(() => import('./toss/TossGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
