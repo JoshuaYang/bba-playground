@@ -136,6 +136,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./miner/MinerGame.tsx')),
   },
+  {
+    id: 'fighter',
+    title: '校园格斗王',
+    subtitle: 'CRAZY FIGHTER',
+    description: '1P/2P 同屏 2D 街机格斗！拳王/剑豪/冰锤/雷炮 4 大流派、完美弹反、日漫满怒必杀特写与三局两胜！',
+    emoji: '🥊',
+    players: '1P / 2P 同屏格斗',
+    tags: ['4 大流派', '完美弹反', '满怒必杀特写'],
+    gradient: 'from-red-600 via-rose-700 to-slate-900',
+    accent: '#f43f5e',
+    status: 'ready',
+    component: lazy(() => import('./fighter/FighterGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
