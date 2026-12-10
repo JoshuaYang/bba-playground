@@ -82,5 +82,26 @@
       "shoot": 7,
       "defense": 10
     }
+  },
+  {
+    "id": "5",
+    "name": "大鹏",
+    "nickname": "狂风战神",
+    "number": "8",
+    "sheet": "assets/heads/5.webp",
+    "jerseyColor": "#f97316",
+    "jerseySecondary": "#fef08a",
+    "shortsColor": "#27272a",
+    "skinTone": "#f0c29c",
+    "shoeColor": "#fbbf24",
+    "special": "thunder_dunk",
+    "specialName": "霸王重扣",
+    "specialDesc": "持球必杀：全力加速起飞，狂暴战斧劈扣震碎篮筐",
+    "stats": {
+      "speed": 8,
+      "jump": 9,
+      "shoot": 8,
+      "defense": 9
+    }
   }
 ]
