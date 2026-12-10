@@ -188,6 +188,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./kitchen/KitchenGame.tsx')),
   },
+  {
+    id: 'rush',
+    title: '课间抢厕所',
+    subtitle: 'CRAZY RUSH',
+    description: '下课铃响憋不住了！二段跳、滑铲躲教尺、丢香蕉皮与飞天书包坑翻对手，抢占走廊尽头唯一空隔间！',
+    emoji: '🚽',
+    players: '1P / 2P 同屏互坑',
+    tags: ['二段跳 + 滑铲', '5 种阴人道具', '抢隔间名场面'],
+    gradient: 'from-sky-400 via-blue-600 to-indigo-800',
+    accent: '#38bdf8',
+    status: 'ready',
+    component: lazy(() => import('./rush/RushGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
