@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Gamepad2, Lock, Maximize2, Minimize2, Play, Sparkles, Users, X } from 'lucide-react';
+import { Gamepad2, Lock, Maximize2, Minimize2, Play, Users, X } from 'lucide-react';
 import { GAME_REGISTRY, type GameMeta } from '../games/registry.ts';
 import { loadSharedRoster } from '../shared/roster.ts';
 import { HeadPortrait } from '../shared/components/HeadPortrait.tsx';
@@ -130,11 +130,7 @@ export function HomeHub({ onSelectGame }: HomeHubProps) {
                   {game.players}
                 </span>
 
-                {isReady ? (
-                  <span className="inline-flex items-center gap-1.5 bg-yellow-400 text-slate-950 rounded-full px-3.5 py-1 text-sm font-black shadow-md">
-                    <Sparkles className="w-4 h-4" /> 已上线
-                  </span>
-                ) : (
+                {!isReady && (
                   <span className="inline-flex items-center gap-1.5 bg-slate-900/80 text-slate-300 border border-white/15 rounded-full px-3.5 py-1 text-sm font-bold">
                     <Lock className="w-3.5 h-3.5" /> 开发中
                   </span>
