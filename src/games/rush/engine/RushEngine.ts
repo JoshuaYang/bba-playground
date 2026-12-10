@@ -177,6 +177,7 @@ export class RushEngine {
   private elapsed = 0;
   private countdown = 0; // brief "叮铃铃！" start burst
   private camX = 0;
+  private viewW = CANVAS_W;
   private shakeTimer = 0;
   private hudTimer = 0;
   private nextEntityId = 1;
@@ -203,8 +204,7 @@ export class RushEngine {
     this.onHud = callbacks.onHud;
     this.onGameOver = callbacks.onGameOver;
 
-    this.canvas.width = CANVAS_W;
-    this.canvas.height = CANVAS_H;
+    this.resize();
 
     this.keyDownHandler = (e) => {
       const code = e.code;
@@ -316,6 +316,21 @@ export class RushEngine {
     this.emitHud();
     cancelAnimationFrame(this.rafId);
     this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  public resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(rect.width * dpr);
+    const h = Math.round(rect.height * dpr);
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+    if (h > 0) {
+      this.viewW = Math.max(CANVAS_W * 0.75, (w / h) * CANVAS_H);
+    }
   }
 
   public togglePause(): boolean {
@@ -896,17 +911,17 @@ export class RushEngine {
   private updateCamera(dt: number) {
     let targetCamX: number;
     if (this.winnerRunner) {
-      targetCamX = this.trackPixels - CANVAS_W + 210;
+      targetCamX = this.trackPixels - this.viewW + 240;
     } else if (this.playersMode === '2p') {
       const p1x = this.runners[0]?.x ?? 0;
       const p2x = this.runners[1]?.x ?? 0;
       const lead = Math.max(p1x, p2x);
-      targetCamX = lead - 340;
+      targetCamX = lead - this.viewW * 0.34;
     } else {
-      targetCamX = (this.runners[0]?.x ?? 0) - 260;
+      targetCamX = (this.runners[0]?.x ?? 0) - this.viewW * 0.25;
     }
 
-    targetCamX = Math.max(0, Math.min(this.trackPixels - CANVAS_W + 220, targetCamX));
+    targetCamX = Math.max(0, Math.min(this.trackPixels - this.viewW + 250, targetCamX));
     this.camX += (targetCamX - this.camX) * Math.min(1, dt * 8);
   }
 
@@ -977,6 +992,16 @@ export class RushEngine {
 
   private render() {
     const ctx = this.ctx;
+    const cw = this.canvas.width;
+    const ch = this.canvas.height;
+    if (!cw || !ch) return;
+
+    const scale = ch / CANVAS_H;
+    this.viewW = cw / scale;
+
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.save();
 
     if (this.shakeTimer > 0) {
@@ -995,7 +1020,7 @@ export class RushEngine {
     // Draw obstacles
     for (const o of this.obstacles) {
       if (!o.alive) continue;
-      if (o.x + o.w < this.camX - 80 || o.x - o.w > this.camX + CANVAS_W + 80) continue;
+      if (o.x + o.w < this.camX - 80 || o.x - o.w > this.camX + this.viewW + 80) continue;
       this.drawObstacle(ctx, o);
     }
 
@@ -1047,6 +1072,7 @@ export class RushEngine {
   }
 
   private drawHallwayBackground(ctx: CanvasRenderingContext2D) {
+    const vw = this.viewW;
     // Upper corridor wall
     const wallGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
     wallGrad.addColorStop(0, '#fef9c3');
@@ -1054,12 +1080,12 @@ export class RushEngine {
     wallGrad.addColorStop(0.66, '#93c5fd'); // classic school lower dado paint
     wallGrad.addColorStop(1, '#60a5fa');
     ctx.fillStyle = wallGrad;
-    ctx.fillRect(0, 0, CANVAS_W, GROUND_Y);
+    ctx.fillRect(0, 0, vw, GROUND_Y);
 
-    // Repeating classroom windows, doors & distance markers (parallax 0.65x for windows, 1x for floor)
+    // Repeating classroom windows, doors & distance markers
     const blockW = 360;
     const startIdx = Math.floor(this.camX / blockW) - 1;
-    const endIdx = startIdx + Math.ceil(CANVAS_W / blockW) + 3;
+    const endIdx = startIdx + Math.ceil(vw / blockW) + 3;
 
     for (let i = startIdx; i <= endIdx; i++) {
       const wx = i * blockW - this.camX;
@@ -1110,13 +1136,13 @@ export class RushEngine {
 
     // Floor tiles
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(0, GROUND_Y, CANVAS_W, CANVAS_H - GROUND_Y);
+    ctx.fillRect(0, GROUND_Y, vw, CANVAS_H - GROUND_Y);
 
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 2;
     const tileW = 80;
     const tileStart = -(this.camX % tileW);
-    for (let x = tileStart; x < CANVAS_W; x += tileW) {
+    for (let x = tileStart; x < vw + tileW; x += tileW) {
       ctx.beginPath();
       ctx.moveTo(x, GROUND_Y);
       ctx.lineTo(x - 30, CANVAS_H);
@@ -1125,7 +1151,7 @@ export class RushEngine {
 
     // Baseboard line
     ctx.fillStyle = '#334155';
-    ctx.fillRect(0, GROUND_Y - 4, CANVAS_W, 8);
+    ctx.fillRect(0, GROUND_Y - 4, vw, 8);
   }
 
   private drawToiletFinish(ctx: CanvasRenderingContext2D) {

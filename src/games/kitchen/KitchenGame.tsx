@@ -15,12 +15,10 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { loadSharedRoster } from '../../shared/roster.ts';
-import { HeadPortrait } from '../../shared/components/HeadPortrait.tsx';
+import { RosterPicker } from '../../shared/components/RosterPicker.tsx';
 import type { GameComponentProps } from '../registry.ts';
 import { kitchenSfx } from './engine/audio.ts';
 import {
-  CANVAS_H,
-  CANVAS_W,
   EXPR,
   RECIPE_LIST,
   STAR_THRESHOLDS,
@@ -83,7 +81,14 @@ export default function KitchenGame({ onExit }: GameComponentProps) {
       },
     });
     engineRef.current = engine;
+    const onResize = () => engine.resize();
+    window.addEventListener('resize', onResize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    ro?.observe(canvasRef.current);
+
     return () => {
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
       engine.destroy();
       engineRef.current = null;
     };
@@ -121,6 +126,7 @@ export default function KitchenGame({ onExit }: GameComponentProps) {
       p1CharId,
       p2CharId,
     });
+    requestAnimationFrame(() => engineRef.current?.resize());
   };
 
   const toggleMute = () => {
@@ -220,20 +226,18 @@ export default function KitchenGame({ onExit }: GameComponentProps) {
       </header>
 
       {/* Main Content */}
-      <div className="relative flex-1 min-h-0 flex flex-col items-center justify-center p-2">
+      <div className="relative flex-1 min-h-0 flex flex-col items-center justify-center">
         {/* Game Canvas (always mounted once assets loaded so ref is ready) */}
         <div
-          className={`relative flex items-center justify-center w-full h-full ${
+          className={`relative w-full h-full ${
             screen === 'playing' || screen === 'paused' || screen === 'gameover'
-              ? 'flex'
+              ? 'block'
               : 'hidden'
           }`}
         >
           <canvas
             ref={canvasRef}
-            width={CANVAS_W}
-            height={CANVAS_H}
-            className="max-w-full max-h-full aspect-[936/648] rounded-2xl border-2 border-amber-500/40 shadow-[0_20px_60px_rgba(0,0,0,0.65)] bg-slate-900"
+            className="w-full h-full block bg-slate-900"
           />
 
           {/* Event Banner */}
@@ -254,7 +258,8 @@ export default function KitchenGame({ onExit }: GameComponentProps) {
 
         {/* Select Screen */}
         {screen === 'select' && assets && (
-          <div className="w-full max-w-5xl max-h-full overflow-y-auto bg-slate-900/95 border border-white/15 rounded-3xl p-6 flex flex-col gap-5 shadow-2xl">
+          <div className="w-full h-full overflow-y-auto flex items-center justify-center p-4">
+          <div className="w-full max-w-6xl bg-slate-900/95 border border-white/15 rounded-3xl p-6 flex flex-col gap-5 shadow-2xl">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1 className="text-3xl font-black bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 bg-clip-text text-transparent">
@@ -345,64 +350,40 @@ export default function KitchenGame({ onExit }: GameComponentProps) {
             </div>
 
             {/* Character Selection */}
-            <div className={`grid gap-4 ${playersMode === '2p' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
+            <div className={`grid gap-4 ${playersMode === '2p' ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'}`}>
               {/* 1P */}
               <div className="bg-slate-800/60 border border-sky-400/30 rounded-2xl p-4">
-                <div className="text-sm font-black text-sky-300 mb-2.5">
+                <div className="text-sm font-black text-sky-300 mb-3">
                   1P 主厨（WASD 移动 · 空格/F 拿放装盘 · E/Shift 切菜&amp;冲刺）
                 </div>
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-36 overflow-y-auto pr-1">
-                  {assets.roster.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setP1CharId(c.id)}
-                      className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border cursor-pointer transition ${
-                        p1CharId === c.id
-                          ? 'bg-sky-500/25 border-sky-400 scale-[1.03]'
-                          : 'bg-slate-900/60 border-white/10 hover:bg-slate-800'
-                      }`}
-                    >
-                      <HeadPortrait
-                        image={assets.heads.get(c.id)}
-                        exprIndex={p1CharId === c.id ? EXPR.CELEBRATE : EXPR.SMILE}
-                        size={96}
-                        className="w-11 h-11"
-                      />
-                      <span className="text-xs font-bold truncate max-w-full">{c.name}</span>
-                    </button>
-                  ))}
-                </div>
+                <RosterPicker
+                  roster={assets.roster}
+                  heads={assets.heads}
+                  selectedId={p1CharId}
+                  onSelect={setP1CharId}
+                  accent="sky"
+                  selectedExpr={EXPR.CELEBRATE}
+                  idleExpr={EXPR.SMILE}
+                  compact={playersMode === '2p'}
+                />
               </div>
 
               {/* 2P */}
               {playersMode === '2p' && (
                 <div className="bg-slate-800/60 border border-rose-400/30 rounded-2xl p-4">
-                  <div className="text-sm font-black text-rose-300 mb-2.5">
+                  <div className="text-sm font-black text-rose-300 mb-3">
                     2P 副厨（方向键 移动 · Enter/K 拿放装盘 · L/右Shift 切菜&amp;冲刺）
                   </div>
-                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-36 overflow-y-auto pr-1">
-                    {assets.roster.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setP2CharId(c.id)}
-                        className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border cursor-pointer transition ${
-                          p2CharId === c.id
-                            ? 'bg-rose-500/25 border-rose-400 scale-[1.03]'
-                            : 'bg-slate-900/60 border-white/10 hover:bg-slate-800'
-                        }`}
-                      >
-                        <HeadPortrait
-                          image={assets.heads.get(c.id)}
-                          exprIndex={p2CharId === c.id ? EXPR.COOL : EXPR.SMILE}
-                          size={96}
-                          className="w-11 h-11"
-                        />
-                        <span className="text-xs font-bold truncate max-w-full">{c.name}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <RosterPicker
+                    roster={assets.roster}
+                    heads={assets.heads}
+                    selectedId={p2CharId}
+                    onSelect={setP2CharId}
+                    accent="rose"
+                    selectedExpr={EXPR.COOL}
+                    idleExpr={EXPR.SMILE}
+                    compact
+                  />
                 </div>
               )}
             </div>
@@ -428,6 +409,7 @@ export default function KitchenGame({ onExit }: GameComponentProps) {
                 ))}
               </div>
             </div>
+          </div>
           </div>
         )}
 

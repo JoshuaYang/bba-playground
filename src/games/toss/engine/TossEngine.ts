@@ -184,6 +184,9 @@ export class TossEngine {
   private lastTs = 0;
   private running = false;
   private paused = false;
+  private renderScale = 1;
+  private renderOx = 0;
+  private renderOy = 0;
 
   private keyDownHandler: (e: KeyboardEvent) => void;
   private keyUpHandler: (e: KeyboardEvent) => void;
@@ -205,8 +208,7 @@ export class TossEngine {
     this.onHud = callbacks.onHud;
     this.onGameOver = callbacks.onGameOver;
 
-    this.canvas.width = CANVAS_W;
-    this.canvas.height = CANVAS_H;
+    this.resize();
 
     for (let i = 0; i < 18; i++) {
       this.windLeaves.push({
@@ -272,11 +274,26 @@ export class TossEngine {
     window.addEventListener('pointerup', this.pointerUpHandler);
   }
 
+  public resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(rect.width * dpr);
+    const h = Math.round(rect.height * dpr);
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+  }
+
   private getCanvasPoint(e: PointerEvent) {
     const rect = this.canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const px = (e.clientX - rect.left) * dpr;
+    const py = (e.clientY - rect.top) * dpr;
     return {
-      x: ((e.clientX - rect.left) / rect.width) * CANVAS_W,
-      y: ((e.clientY - rect.top) / rect.height) * CANVAS_H,
+      x: (px - this.renderOx) / this.renderScale,
+      y: (py - this.renderOy) / this.renderScale,
     };
   }
 
@@ -996,7 +1013,37 @@ export class TossEngine {
 
   private render() {
     const ctx = this.ctx;
+    const cw = this.canvas.width;
+    const ch = this.canvas.height;
+    if (!cw || !ch) return;
+
+    const scale = Math.min(cw / CANVAS_W, ch / CANVAS_H);
+    const ox = (cw - CANVAS_W * scale) / 2;
+    const oy = (ch - CANVAS_H * scale) / 2;
+    this.renderScale = scale;
+    this.renderOx = ox;
+    this.renderOy = oy;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    // Full-bleed sky & ground fill across entire canvas so no black bars ever show
+    const fullGroundY = oy + GROUND_Y * scale;
+    const fullSky = ctx.createLinearGradient(0, 0, 0, Math.max(1, fullGroundY));
+    fullSky.addColorStop(0, '#0ea5e9');
+    fullSky.addColorStop(0.55, '#7dd3fc');
+    fullSky.addColorStop(1, '#fef3c7');
+    ctx.fillStyle = fullSky;
+    ctx.fillRect(0, 0, cw, Math.max(0, fullGroundY));
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(0, fullGroundY, cw, 14 * scale);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(0, fullGroundY + 14 * scale, cw, Math.max(0, ch - fullGroundY - 14 * scale));
+
     ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
 
     if (this.shakeTimer > 0) {
       const m = 8 * (this.shakeTimer / 0.35);

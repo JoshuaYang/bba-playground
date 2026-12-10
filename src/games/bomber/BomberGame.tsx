@@ -26,6 +26,7 @@ import {
 } from './engine/BomberEngine.ts';
 import { EXPR, POWERUP_DEFS, type BomberMode } from './engine/config.ts';
 import { HeadPortrait } from '../../shared/components/HeadPortrait.tsx';
+import { RosterPicker } from '../../shared/components/RosterPicker.tsx';
 import type { GameComponentProps } from '../registry.ts';
 
 type Screen = 'loading' | 'select' | 'playing' | 'paused' | 'gameover';
@@ -260,7 +261,7 @@ export default function BomberGame({ onExit }: GameComponentProps) {
         {/* Mode & Character Select Overlay */}
         {screen === 'select' && assets && (
           <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-5 z-30 overflow-y-auto">
-            <div className="w-full max-w-4xl bg-gradient-to-br from-slate-900 to-slate-950 border border-white/15 rounded-3xl p-6 shadow-2xl flex flex-col gap-5">
+            <div className="w-full max-w-6xl bg-gradient-to-br from-slate-900 to-slate-950 border border-white/15 rounded-3xl p-7 shadow-2xl flex flex-col gap-5">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
                   <div className="text-xs font-black tracking-widest text-amber-400">CRAZY BOMBER</div>
@@ -301,36 +302,21 @@ export default function BomberGame({ onExit }: GameComponentProps) {
               </div>
 
               {/* Character Pickers */}
-              <div className={`grid gap-4 ${is2P ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              <div className={`grid gap-4 ${is2P ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'}`}>
                 <div className="bg-slate-900/80 border border-orange-400/30 rounded-2xl p-4">
                   <div className="flex items-center gap-2 text-sm font-black text-orange-300 mb-3">
                     <Users className="w-4 h-4" /> 选择 1P 角色
                   </div>
-                  <div className="grid grid-cols-4 gap-2.5">
-                    {assets.roster.map((c) => {
-                      const sel = p1CharId === c.id;
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => setP1CharId(c.id)}
-                          className={`rounded-xl p-2 flex flex-col items-center gap-1 border-2 cursor-pointer transition ${
-                            sel
-                              ? 'bg-orange-500/20 border-orange-400 scale-[1.03]'
-                              : 'bg-slate-950/70 border-white/10 hover:border-white/25'
-                          }`}
-                        >
-                          <HeadPortrait
-                            image={assets.heads.get(c.id)}
-                            exprIndex={sel ? EXPR.LAUGH : EXPR.SMILE}
-                            size={128}
-                            className="w-14 h-14"
-                          />
-                          <span className="text-xs font-black text-white truncate max-w-full">{c.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <RosterPicker
+                    roster={assets.roster}
+                    heads={assets.heads}
+                    selectedId={p1CharId}
+                    onSelect={setP1CharId}
+                    accent="orange"
+                    selectedExpr={EXPR.LAUGH}
+                    idleExpr={EXPR.SMILE}
+                    compact={is2P}
+                  />
                 </div>
 
                 {is2P && (
@@ -338,31 +324,16 @@ export default function BomberGame({ onExit }: GameComponentProps) {
                     <div className="flex items-center gap-2 text-sm font-black text-sky-300 mb-3">
                       <Swords className="w-4 h-4" /> 选择 2P 角色
                     </div>
-                    <div className="grid grid-cols-4 gap-2.5">
-                      {assets.roster.map((c) => {
-                        const sel = p2CharId === c.id;
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => setP2CharId(c.id)}
-                            className={`rounded-xl p-2 flex flex-col items-center gap-1 border-2 cursor-pointer transition ${
-                              sel
-                                ? 'bg-sky-500/20 border-sky-400 scale-[1.03]'
-                                : 'bg-slate-950/70 border-white/10 hover:border-white/25'
-                            }`}
-                          >
-                            <HeadPortrait
-                              image={assets.heads.get(c.id)}
-                              exprIndex={sel ? EXPR.COOL : EXPR.SMILE}
-                              size={128}
-                              className="w-14 h-14"
-                            />
-                            <span className="text-xs font-black text-white truncate max-w-full">{c.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <RosterPicker
+                      roster={assets.roster}
+                      heads={assets.heads}
+                      selectedId={p2CharId}
+                      onSelect={setP2CharId}
+                      accent="sky"
+                      selectedExpr={EXPR.COOL}
+                      idleExpr={EXPR.SMILE}
+                      compact
+                    />
                   </div>
                 )}
               </div>

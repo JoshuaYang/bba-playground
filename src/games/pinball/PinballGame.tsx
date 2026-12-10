@@ -20,6 +20,7 @@ import {
 } from './engine/PinballEngine.ts';
 import { EXPR } from './engine/config.ts';
 import { HeadPortrait } from '../../shared/components/HeadPortrait.tsx';
+import { RosterPicker } from '../../shared/components/RosterPicker.tsx';
 import type { GameComponentProps } from '../registry.ts';
 
 type Screen = 'loading' | 'select' | 'playing' | 'paused' | 'gameover';
@@ -244,7 +245,7 @@ export default function PinballGame({ onExit }: GameComponentProps) {
         {/* Select Screen */}
         {screen === 'select' && assets && (
           <div className="absolute inset-0 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-5 z-30 overflow-y-auto">
-            <div className="w-full max-w-3xl bg-gradient-to-br from-slate-900 to-slate-950 border border-white/15 rounded-3xl p-6 shadow-2xl flex flex-col gap-5">
+            <div className="w-full max-w-5xl bg-gradient-to-br from-slate-900 to-slate-950 border border-white/15 rounded-3xl p-7 shadow-2xl flex flex-col gap-5">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
                   <div className="text-xs font-black tracking-widest text-cyan-400">CRAZY PINBALL</div>
@@ -261,32 +262,15 @@ export default function PinballGame({ onExit }: GameComponentProps) {
                 )}
               </div>
 
-              <div className="grid grid-cols-4 gap-3">
-                {assets.roster.map((c) => {
-                  const sel = selectedCharId === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setSelectedCharId(c.id)}
-                      className={`rounded-2xl p-3 flex flex-col items-center gap-1.5 border-2 cursor-pointer transition ${
-                        sel
-                          ? 'bg-cyan-500/20 border-cyan-400 scale-[1.03]'
-                          : 'bg-slate-950/70 border-white/10 hover:border-white/25'
-                      }`}
-                    >
-                      <HeadPortrait
-                        image={assets.heads.get(c.id)}
-                        exprIndex={sel ? EXPR.LAUGH : EXPR.SMILE}
-                        size={144}
-                        className="w-16 h-16"
-                      />
-                      <span className="text-sm font-black text-white">{c.name}</span>
-                      <span className="text-[11px] text-slate-400 font-semibold">{c.nickname}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <RosterPicker
+                roster={assets.roster}
+                heads={assets.heads}
+                selectedId={selectedCharId}
+                onSelect={setSelectedCharId}
+                accent="cyan"
+                selectedExpr={EXPR.LAUGH}
+                idleExpr={EXPR.SMILE}
+              />
 
               <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
                 <div className="bg-slate-900/80 border border-emerald-400/30 rounded-2xl p-2.5 font-bold text-emerald-300">

@@ -321,7 +321,7 @@ export default function FighterGame({ onExit }: GameComponentProps) {
         {/* Fighter & Mode Select */}
         {screen === 'select' && assets && (
           <div className="absolute inset-0 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-5 z-30 overflow-y-auto">
-            <div className="w-full max-w-4xl bg-gradient-to-br from-slate-900 to-slate-950 border border-white/15 rounded-3xl p-6 shadow-2xl flex flex-col gap-5">
+            <div className="w-full max-w-6xl bg-gradient-to-br from-slate-900 to-slate-950 border border-white/15 rounded-3xl p-7 shadow-2xl flex flex-col gap-5">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
                   <div className="text-xs font-black tracking-widest text-rose-400">CRAZY FIGHTER</div>
@@ -397,15 +397,15 @@ export default function FighterGame({ onExit }: GameComponentProps) {
                           <HeadPortrait
                             image={assets.heads.get(c.id)}
                             exprIndex={sel ? EXPR.SHOUT : EXPR.COOL}
-                            size={112}
-                            className="w-14 h-14 shrink-0"
+                            size={180}
+                            className="w-20 h-20 shrink-0"
                           />
                           <div className="min-w-0">
-                            <div className="font-black text-sm text-white truncate">{c.name}</div>
-                            <div className="text-xs font-extrabold" style={{ color: arch.color }}>
+                            <div className="font-black text-base text-white truncate">{c.name}</div>
+                            <div className="text-sm font-extrabold" style={{ color: arch.color }}>
                               {arch.styleName}
                             </div>
-                            <div className="text-[11px] text-slate-400 truncate">{arch.specialName}</div>
+                            <div className="text-xs text-slate-400 truncate">{arch.specialName}</div>
                           </div>
                         </button>
                       );
@@ -436,15 +436,15 @@ export default function FighterGame({ onExit }: GameComponentProps) {
                           <HeadPortrait
                             image={assets.heads.get(c.id)}
                             exprIndex={sel ? EXPR.SHOUT : EXPR.COOL}
-                            size={112}
-                            className="w-14 h-14 shrink-0"
+                            size={180}
+                            className="w-20 h-20 shrink-0"
                           />
                           <div className="min-w-0">
-                            <div className="font-black text-sm text-white truncate">{c.name}</div>
-                            <div className="text-xs font-extrabold" style={{ color: arch.color }}>
+                            <div className="font-black text-base text-white truncate">{c.name}</div>
+                            <div className="text-sm font-extrabold" style={{ color: arch.color }}>
                               {arch.styleName}
                             </div>
-                            <div className="text-[11px] text-slate-400 truncate">{arch.specialName}</div>
+                            <div className="text-xs text-slate-400 truncate">{arch.specialName}</div>
                           </div>
                         </button>
                       );

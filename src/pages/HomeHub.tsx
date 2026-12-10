@@ -194,7 +194,7 @@ export function HomeHub({ onSelectGame }: HomeHubProps) {
       {/* Shared Class Roster Preview Modal */}
       {showRosterModal && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-6 z-50">
-          <div className="w-full max-w-4xl bg-gradient-to-br from-slate-800 to-slate-950 border border-white/20 rounded-3xl p-6 flex flex-col gap-5 shadow-2xl max-h-[88vh]">
+          <div className="w-full max-w-6xl bg-gradient-to-br from-slate-800 to-slate-950 border border-white/20 rounded-3xl p-6 flex flex-col gap-5 shadow-2xl max-h-[88vh]">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-black text-white">班级共享角色库（{roster.length}人）</h2>
@@ -228,7 +228,7 @@ export function HomeHub({ onSelectGame }: HomeHubProps) {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 overflow-y-auto pr-1">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 overflow-y-auto pr-1">
               {roster.map((c) => (
                 <div
                   key={c.id}
@@ -237,8 +237,8 @@ export function HomeHub({ onSelectGame }: HomeHubProps) {
                   <HeadPortrait
                     image={heads.get(c.id)}
                     exprIndex={previewExpr}
-                    size={200}
-                    className="w-28 h-28"
+                    size={240}
+                    className="w-32 h-32"
                   />
                   <div className="text-lg font-black text-white">
                     <span className="text-yellow-400">#{c.number}</span> {c.name}

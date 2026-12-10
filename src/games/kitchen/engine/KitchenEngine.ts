@@ -199,8 +199,7 @@ export class KitchenEngine {
     this.onHud = callbacks.onHud;
     this.onGameOver = callbacks.onGameOver;
 
-    this.canvas.width = CANVAS_W;
-    this.canvas.height = CANVAS_H;
+    this.resize();
 
     this.keyDownHandler = (e) => {
       const code = e.code;
@@ -292,6 +291,18 @@ export class KitchenEngine {
     this.emitHud();
     cancelAnimationFrame(this.rafId);
     this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  public resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(rect.width * dpr);
+    const h = Math.round(rect.height * dpr);
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
   }
 
   public togglePause(): boolean {
@@ -1419,7 +1430,30 @@ export class KitchenEngine {
 
   private render() {
     const ctx = this.ctx;
+    const cw = this.canvas.width;
+    const ch = this.canvas.height;
+    if (!cw || !ch) return;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    // Full-bleed cafeteria backdrop
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
+    bgGrad.addColorStop(0, '#1e1b4b');
+    bgGrad.addColorStop(0.2, '#0f172a');
+    bgGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const pad = 8;
+    const scale = Math.min((cw - pad * 2) / CANVAS_W, (ch - pad * 2) / CANVAS_H);
+    const ox = (cw - CANVAS_W * scale) / 2;
+    const oy = (ch - CANVAS_H * scale) / 2;
+
     ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
 
     if (this.shakeTimer > 0) {
       const mag = 5 * (this.shakeTimer / 0.35);
