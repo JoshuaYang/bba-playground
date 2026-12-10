@@ -162,6 +162,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./monopoly/MonopolyGame.tsx')),
   },
+  {
+    id: 'pinball',
+    title: '校园弹珠王',
+    subtitle: 'CRAZY PINBALL',
+    description: '怪物弹珠式物理弹射清屏！连发同学弹珠撞爆史莱姆、3×3 炸药桶与横排闪电，越弹球越多！',
+    emoji: '🎱',
+    players: '单人弹射清屏',
+    tags: ['连发弹珠雨', '3×3 炸药桶', '横排闪电'],
+    gradient: 'from-cyan-500 via-blue-600 to-indigo-900',
+    accent: '#22d3ee',
+    status: 'ready',
+    component: lazy(() => import('./pinball/PinballGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
