@@ -175,6 +175,19 @@ export const GAME_REGISTRY: GameMeta[] = [
     status: 'ready',
     component: lazy(() => import('./pinball/PinballGame.tsx')),
   },
+  {
+    id: 'kitchen',
+    title: '疯狂食堂',
+    subtitle: 'CRAZY KITCHEN',
+    description: '校园版分手厨房！切菜、煎肉、摇珍珠奶茶、灭火救场，单人手忙脚乱或双人同屏默契传菜互相撞飞！',
+    emoji: '🍔',
+    players: '1P / 2P 合作互坑',
+    tags: ['5 种爆款菜谱', '着火灭火器', '午休高峰 / 无尽'],
+    gradient: 'from-amber-500 via-orange-600 to-rose-700',
+    accent: '#f59e0b',
+    status: 'ready',
+    component: lazy(() => import('./kitchen/KitchenGame.tsx')),
+  },
 ];
 
 export function getGameById(id: string): GameMeta | undefined {
